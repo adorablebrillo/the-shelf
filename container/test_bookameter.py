@@ -166,3 +166,127 @@ class SaveTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FollowBabysAgeTests(unittest.TestCase):
+    """The accepted book brew plan (THS-37, question 3 and piece 4): the
+    reader can follow her baby's age, and the file keeps only the birth
+    month and year. The book brew tab sets, changes and clears it; a save
+    that does not name the birth keeps it."""
+
+    def setUp(self):
+        _clear()
+        doc = server.load_interests()
+        doc['interests'].append({'id': 'baby', 'label': 'Baby development', 'kind': 'topic',
+                                 'dial': 'into it', 'mode': 'both'})
+        server.save_interests(doc)
+
+    def _tab_save(self, **baby):
+        """What the tab posts: the payload it read, with the baby card's
+        fields changed."""
+        body = server.interests_payload(server.load_interests())
+        for i in body['interests']:
+            if i['id'] == 'baby':
+                i.update(baby)
+        server.interests_save(body)
+        return [i for i in json.loads(open(server.INTERESTS).read())['interests']
+                if i['id'] == 'baby'][0]
+
+    def test_the_tab_sets_the_birth_month_and_year(self):
+        self.assertEqual(self._tab_save(birth='2026-05').get('birth'), '2026-05')
+
+    def test_a_save_without_the_birth_keeps_it(self):
+        self._tab_save(birth='2026-05')
+        body = server.interests_payload(server.load_interests())
+        for i in body['interests']:
+            i.pop('birth', None)
+            if i['id'] == 'baby':
+                i['dial'] = 'obsessed'
+        server.interests_save(body)
+        baby = [i for i in server.load_interests()['interests'] if i['id'] == 'baby'][0]
+        self.assertEqual((baby['dial'], baby.get('birth')), ('obsessed', '2026-05'))
+
+    def test_turning_the_switch_off_clears_the_birth(self):
+        self._tab_save(birth='2026-05')
+        self.assertNotIn('birth', self._tab_save(birth=''))
+
+    def test_a_value_that_is_not_a_month_and_year_keeps_the_old_one(self):
+        self._tab_save(birth='2026-05')
+        for bad in ('2026-13', '2026-05-14', 'May 2026', 7):
+            self.assertEqual(self._tab_save(birth=bad).get('birth'), '2026-05', bad)
+
+    def test_a_story_interest_takes_no_birth(self):
+        body = server.interests_payload(server.load_interests())
+        body['interests'][0]['birth'] = '2026-05'
+        server.interests_save(body)
+        self.assertNotIn('birth', server.load_interests()['interests'][0])
+
+    def test_the_payload_names_the_age_and_stage(self):
+        """A baby born in May 2026 is 4 months old in September 2026: the
+        plan's 4-6 months stage."""
+        self._tab_save(birth='2026-05')
+        import interests as m
+        real = m.date
+        class Sept(real):
+            @classmethod
+            def today(cls):
+                return real(2026, 9, 20)
+        m.date = Sept
+        try:
+            baby = [i for i in server.interests_payload(server.load_interests())['interests']
+                    if i['id'] == 'baby'][0]
+        finally:
+            m.date = real
+        self.assertEqual((baby['birth'], baby['months_old'], baby['stage']['name']),
+                         ('2026-05', 4, '4–6 months'))
+
+
+class BirthSaveRuleTests(unittest.TestCase):
+    """The rule the switch relies on, checked on every case in its bound: after
+    a save, an interest's birth is the month and year the page sent when it
+    sent one (on a real-life interest only), no birth field when it sent an empty
+    value, and the old birth when it sent no birth or a value that is not a
+    month and year. Bound: no birth or a birth on file; the birth left out,
+    null, empty, every "YYYY-MM" from 2020 to 2027 with months 00 to 13, and
+    five other shapes; a topic and a story interest."""
+
+    SHAPES = ('2026-5', '2026-05-14', 'May 2026', ' 2026-05', 202605)
+
+    def test_every_case(self):
+        sends = [('left out',), (None,), ('',)]
+        sends += [('%04d-%02d' % (y, mo),) for y in range(2020, 2028) for mo in range(0, 14)]
+        sends += [(s,) for s in self.SHAPES]
+        cases = 0
+        for kind in ('topic', 'story'):
+            for old in (None, '2025-11'):
+                for (sent,) in sends:
+                    _clear()
+                    doc = server.load_interests()
+                    i = {'id': 'baby', 'label': 'Baby development', 'kind': kind,
+                         'dial': 'into it', 'mode': 'both'}
+                    if old:
+                        i['birth'] = old
+                    doc['interests'] = [i]
+                    server.save_interests(doc)
+                    body = {'interests': [{'id': 'baby', 'label': 'Baby development',
+                                           'kind': kind, 'dial': 'into it', 'mode': 'both'}]}
+                    if sent != 'left out':
+                        body['interests'][0]['birth'] = sent
+                    server.interests_save(body)
+                    saved = json.loads(open(server.INTERESTS).read())['interests'][0]
+                    got = saved.get('birth')
+                    # the rule, worked out from the sent value, not from the code
+                    whole = (isinstance(sent, str) and len(sent) == 7 and sent[4] == '-'
+                             and sent[:4].isdigit() and sent[5:].isdigit()
+                             and 1 <= int(sent[5:]) <= 12)
+                    if kind == 'topic' and sent in (None, ''):
+                        want = None
+                    elif kind == 'topic' and whole:
+                        want = sent
+                    else:
+                        want = old
+                    self.assertEqual(got, want, (kind, old, sent))
+                    if want is None:
+                        self.assertNotIn('birth', saved, (kind, old, sent))
+                    cases += 1
+        self.assertEqual(cases, 2 * 2 * (3 + 8 * 14 + len(self.SHAPES)))

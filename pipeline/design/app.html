@@ -1586,7 +1586,7 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
      itself; its controls answer through one delegated listener, because a
      re-render replaces the nodes an inline binding would sit on. */
   var BM=null, BM_BOOKS=[], BM_READING={}, BM_Q={}, BM_RES={}, BM_QOPEN={},
-      BM_ADD_OPEN=false, BM_CUSTOM='';
+      BM_ADD_OPEN=false, BM_CUSTOM='', BM_AGE={};
   var BM_COLORS=window.SHELF_METER.colors;
   /* the catalog the tab offers. A story interest not yet in the file keeps
      the romance rules only when it is one of the three the install starts
@@ -1643,7 +1643,10 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
       .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
       .then(function(r){
         if(r.ok){
+          /* a save re-renders the cards; keep the control she was using */
+          var was=document.activeElement&&document.activeElement.id;
           BM=r.j;bmRender();bmSubLine(false);
+          var back=was&&document.getElementById(was);if(back&&back.focus)back.focus();
           bmMsg('saved — the next run follows it.');
           try{window.dispatchEvent(new Event('shelf:interests'));}catch(_){}
         }
@@ -1704,6 +1707,7 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
     card.appendChild(head);
     card.appendChild(bmDialRow(i));
     card.appendChild(bmModeRow(i));
+    var age=bmAgeBlock(i);if(age)card.appendChild(age);
     if(i.romance)card.appendChild(bmEl('p','margin:8px 0 0;font-size:13px;color:#635846;font-style:italic','Keeps your romance rules — M/F only, no cowboys, spice welcome, dark welcome.'));
     card.appendChild(bmRows(i));
     var add=bmBtn('+ add a book','qopen');add.setAttribute('data-id',i.id);
@@ -1712,6 +1716,72 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
     card.appendChild(add);
     card.appendChild(bmSearch(i));
     return card;
+  }
+  /* Follow my baby's age (THS-37 piece 4): the file keeps the birth month
+     and year only, never a day, and the run works out the stage. The switch
+     sits on Baby development, and on any real-life interest that already
+     keeps a birth, so a month set by hand can be changed or cleared here.
+     BM_AGE holds a switch turned on, and a month or year picked, until both
+     are chosen: only a whole month and year is saved. */
+  var BM_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function bmAgeOn(i){return !!i.birth||!!(BM_AGE[i.id]&&BM_AGE[i.id].on);}
+  function bmAgeBlock(i){
+    if(i.kind!=='topic'||(i.id!=='baby'&&!i.birth))return null;
+    var box=bmEl('div','margin-top:12px;padding-top:10px;border-top:1px dashed #C6BBA3');
+    var lab=bmEl('label','display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px;color:#211E19');
+    var cb=document.createElement('input');cb.type='checkbox';cb.id='bm-age-on-'+i.id;
+    cb.setAttribute('data-act','agefollow');cb.setAttribute('data-id',i.id);
+    cb.checked=bmAgeOn(i);cb.style.cssText='width:20px;height:20px;accent-color:#1E3A2F;margin:0';
+    lab.appendChild(cb);lab.appendChild(document.createTextNode('Follow my baby\u2019s age'));
+    box.appendChild(lab);
+    if(!bmAgeOn(i)){
+      box.appendChild(bmEl('p','margin:2px 0 0;font-size:13px;color:#635846','Picks can follow your baby\u2019s stage, from newborn to 3 years. Only the birth month and year are kept.'));
+      return box;
+    }
+    var have=String(i.birth||'').match(/^(\d{4})-(\d{2})$/);
+    var d=BM_AGE[i.id]||{};
+    var ym=('y' in d)?d.y:(have?+have[1]:null), mm=('m' in d)?d.m:(have?+have[2]:null);
+    var row=bmEl('div','display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px');
+    row.appendChild(bmEl('span','font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#635846','Born in'));
+    var sel='min-height:44px;background:#FBF6EC;border:1px solid #C6BBA3;padding:8px 10px;font-family:\'EB Garamond\',Georgia,serif;font-size:15px;color:#211E19';
+    var ms=document.createElement('select');ms.id='bm-age-month-'+i.id;ms.style.cssText=sel;
+    ms.setAttribute('data-act','agemonth');ms.setAttribute('data-id',i.id);ms.setAttribute('aria-label','Birth month');
+    ms.appendChild(new Option('Month',''));
+    BM_MONTHS.forEach(function(n,k){ms.appendChild(new Option(n,String(k+1)));});
+    ms.value=mm?String(mm):'';
+    var ys=document.createElement('select');ys.id='bm-age-year-'+i.id;ys.style.cssText=sel;
+    ys.setAttribute('data-act','ageyear');ys.setAttribute('data-id',i.id);ys.setAttribute('aria-label','Birth year');
+    ys.appendChild(new Option('Year',''));
+    var now=new Date().getFullYear(),lo=Math.min(now-5,ym||now),hi=Math.max(now+1,ym||now);
+    for(var y=hi;y>=lo;y--)ys.appendChild(new Option(String(y),String(y)));
+    ys.value=ym?String(ym):'';
+    row.appendChild(ms);row.appendChild(ys);
+    box.appendChild(row);
+    var st=i.stage,n=i.months_old,line;
+    if(!have||!ym||!mm)line='Choose the month and year your baby was born.';
+    else if(st)line=(n===1?'1 month old':n+' months old')+' \u2014 picks follow the '+st.name+' stage: '+st.themes+'.';
+    else if(n!=null&&n<0)line='Not born yet \u2014 picks follow the age from the birth month.';
+    else line='Past 36 months \u2014 the stages end at 3 years, so picks no longer follow the age.';
+    box.appendChild(bmEl('p','margin:6px 0 0;font-size:14px;color:#4A443A;font-style:italic',line));
+    return box;
+  }
+  function bmChange(e){
+    var t=e.target,a=t.getAttribute&&t.getAttribute('data-act'),id=t.getAttribute&&t.getAttribute('data-id');
+    if(!BM||!a||a.indexOf('age')!==0)return;
+    var i=bmFind(id);if(!i)return;
+    var d=BM_AGE[id]||(BM_AGE[id]={});
+    if(a==='agefollow'){
+      if(t.checked){d.on=true;bmRender();var f=document.getElementById('bm-age-month-'+id);if(f)f.focus();return;}
+      BM_AGE[id]={};
+      if(!i.birth){bmRender();return;}
+      i.birth='';bmSave();return;
+    }
+    var have=String(i.birth||'').match(/^(\d{4})-(\d{2})$/);
+    if(have&&!('y' in d)){d.y=+have[1];d.m=+have[2];}
+    if(a==='agemonth')d.m=t.value?+t.value:null;
+    else d.y=t.value?+t.value:null;
+    if(d.m&&d.y){i.birth=d.y+'-'+(d.m<10?'0':'')+d.m;BM_AGE[id]={on:true};bmSave();}
+    else{bmRender();var back=document.getElementById(t.id);if(back)back.focus();}
   }
   function bmRows(i){
     var nm=bmInName(i);
@@ -2013,6 +2083,7 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
         bmp.__bmBound=true;
         bmp.addEventListener('click',bmClick);
         bmp.addEventListener('input',bmInput);
+        bmp.addEventListener('change',bmChange);
         bmp.addEventListener('keydown',bmKey);
       }
       /* a survey saved from here changes the file behind the tab: read it again,
