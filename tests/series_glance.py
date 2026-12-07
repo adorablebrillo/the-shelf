@@ -20,9 +20,13 @@ with sync_playwright() as p:
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
     try:
+        # the phone and the two iPad sizes open as touch screens
         for width, height, name in [(1280, 900, 'Match Point Hearts'),
+                                    (1180, 820, 'Match Point Hearts'),
+                                    (820, 1180, 'Gilded Thorns Court'),
                                     (390, 844, 'Gilded Thorns Court')]:
-            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce')
+            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce',
+                                    has_touch=width < 1280, is_mobile=width < 1280)
             page.goto(url, wait_until='networkidle')
             page.get_by_role('region', name='Series at a glance').get_by_role('button', name=name).click()
             target = page.locator('[data-m="scard"]').filter(has=page.get_by_text(name, exact=True))

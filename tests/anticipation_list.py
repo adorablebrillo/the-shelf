@@ -4,7 +4,8 @@ sideways scroll.
 
 Intent — the reader's ask: "make arriving in your series vertical instead of
 scrolling horizontal". A sideways row hid every card after the first behind a
-scroll. This checks, on a phone and on a desktop, that the cards stack one
+scroll. This checks, on a phone, an upright and a sideways iPad (as touch
+screens) and a desktop, that the cards stack one
 under the other, soonest first, each as wide as its section, and that nothing
 in the section scrolls sideways.
 
@@ -27,8 +28,9 @@ with sync_playwright() as p:
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
     try:
-        for width, height in [(390, 844), (1280, 900)]:
-            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce')
+        for width, height in [(390, 844), (820, 1180), (1180, 820), (1280, 900)]:
+            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce',
+                                    has_touch=width < 1280, is_mobile=width < 1280)
             page.goto(url, wait_until='networkidle')
             section = page.get_by_role('region', name='Arriving in your series')
             section.wait_for()

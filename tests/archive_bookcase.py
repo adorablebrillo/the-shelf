@@ -91,9 +91,12 @@ with sync_playwright() as p:
     if os.environ.get('CHROME_PATH'):
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
-    for width, height, per_shelf in ((1280, 900, 6), (390, 844, 3)):
+    # 6 a shelf from 1100 px (the page's wide bookcase), 3 below it; the phone
+    # and the two iPad sizes open as touch screens
+    for width, height, per_shelf in ((1280, 900, 6), (1180, 820, 6), (820, 1180, 3), (390, 844, 3)):
         seed()
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(viewport={'width': width, 'height': height},
+                                has_touch=width < 1280, is_mobile=width < 1280)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(URL)
