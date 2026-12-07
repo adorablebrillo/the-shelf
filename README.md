@@ -14,7 +14,7 @@ interest's dial, a list of anticipation countdown cards),
 
 | Path | Purpose |
 |---|---|
-| `pipeline/` | fetch.py / releases.py / reference.py / filter.py / curate.py / build.py + `taste-prompt.md` (the curator's brief) |
+| `pipeline/` | fetch.py / releases.py / reference.py / filter.py (+ screens.py) / curate.py / build.py + `taste-prompt.md` (the curator's brief) |
 | `container/` | server.py (web UI + settings API + scheduler) and Dockerfile |
 | `templates/` | Unraid Community Applications template (`my-the-shelf.xml`) + icon |
 | `.lavish/assets/` | the design's art — the seasonal coffee illustrations |

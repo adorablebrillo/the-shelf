@@ -1217,6 +1217,7 @@
           <div style="margin:14px 0 0">
             <button type="button" id="bm-retake" style="min-height:48px;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;padding:14px 24px;border:1px solid #6E2A2A;color:#6E2A2A;background:transparent;cursor:pointer">Retake the survey</button>
             <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#635846">Walk through the five questions again, with your answers filled in. Nothing changes until you save.</p>
+            <button type="button" id="bm-visit" style="min-height:44px;margin:6px 0 0;padding:6px 2px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6E2A2A;background:transparent;border:none;text-decoration:underline;text-decoration-color:#A8863F;text-underline-offset:5px;cursor:pointer">Visit the doorway again</button>
           </div>
           <p id="bm-msg" role="status" aria-live="polite" style="margin:12px 0 0;min-height:20px;font-style:italic;font-size:14px;color:#6E2A2A"></p>
           <div id="bm-interests" style="margin-top:8px"></div>
@@ -2073,6 +2074,7 @@ window.SHELF_METER={draw:draw,colors:COLORS,dials:DIALS};
       var rf=document.getElementById('set-refresh');if(rf)rf.onclick=function(){var m=document.getElementById('set-model');loadModels(m&&m.value);};
       var rn=document.getElementById('set-run');if(rn)rn.onclick=curate;
       var rt=document.getElementById('bm-retake');if(rt)rt.onclick=function(){if(window.SHELF_SURVEY)window.SHELF_SURVEY.open();};
+      var vd=document.getElementById('bm-visit');if(vd)vd.onclick=function(){if(window.SHELF_VISIT)window.SHELF_VISIT.again();};
       loadStatus().then(function(s){
         var m=document.getElementById('set-model');
         if(m&&!m.options.length){loadModels(s&&s.model);}
@@ -2182,6 +2184,7 @@ var CSS=[
 '#shelf-survey li .star{color:#A8863F}',
 '#shelf-survey li .au{color:#635846;font-style:italic;font-size:14px}',
 '#shelf-survey .note{margin:26px 0 0;padding:14px 16px;border:1px dashed #C6BBA3;background:#FBF6EC;font-size:15px;line-height:1.6;color:#4A443A}',
+'#shelf-survey.visit .panel{padding-top:14px}',
 '#shelf-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;',
 'background:#1E3A2F;color:#F3EDE1;padding:14px 22px;font-family:"EB Garamond",Garamond,Georgia,serif;font-size:17px;max-width:90vw}'
 ].join('');
@@ -2469,7 +2472,10 @@ function render(){
   var st=S.step;
   var panel=el('div','panel');
   panel.setAttribute('role','document');
-  panel.appendChild(el('p','eyebrow',S.name+' \u00b7 step '+st+' of 5'));
+  /* inside the first visit the survey is "your order" at the counter: the
+     visit's stops and the café picture sit above the same five steps */
+  if(S.visit&&window.SHELF_VISIT){panel.appendChild(window.SHELF_VISIT.stopsBar(2));panel.appendChild(window.SHELF_VISIT.banner());}
+  panel.appendChild(el('p','eyebrow',(S.visit?'Your order':S.name)+' \u00b7 step '+st+' of 5'));
   var dots=el('div','dots');
   dots.setAttribute('aria-hidden','true');
   for(var i=1;i<=5;i++){var d=el('i',i<=st?'on':'');dots.appendChild(d);}
@@ -2484,12 +2490,13 @@ function render(){
       ', '+S.picks+' picks an issue, and '+S.never.length+' word'+(S.never.length===1?'':'s')+' left out. Your taste brief is never edited.'));
   var nav=el('div','nav');
   if(st>1){var back=btn('back',function(){S.step--;S.msg='';render();});back.className='btn quiet';nav.appendChild(back);}
+  else if(S.visit&&S.visit.back){var bc=btn('back to the counter',function(){var v=S.visit;close();v.back();});bc.className='btn quiet';nav.appendChild(bc);}
   else nav.appendChild(el('span'));
   if(st<5){var next=btn('next',function(){S.step++;S.msg='';render();});next.className='btn';nav.appendChild(next);}
-  else {var save=btn('save to my shelf',saveSurvey);save.className='btn';nav.appendChild(save);}
+  else {var save=btn(S.visit?'save my order':'save to my shelf',saveSurvey);save.className='btn';nav.appendChild(save);}
   panel.appendChild(nav);
   /* a first-run survey must be answered; one she opened herself can be left */
-  if(S.retake){
+  if(S.retake&&!S.visit){
     var leave=btn('leave without saving',close);
     leave.className='lnk';
     var lp=el('p','');lp.style.cssText='margin:10px 0 0;text-align:center';
@@ -2509,15 +2516,19 @@ function askSplit(){
 }
 
 function saveSurvey(){
-  var body={name:S.name,picks:S.picks,never:S.never,season_goal:S.season,surveyed:today(),start_run:true,
+  /* inside the first visit no run starts here: the tasting flight comes
+     first, and the visit's last stop starts the run */
+  var body={name:S.name,picks:S.picks,never:S.never,season_goal:S.season,surveyed:today(),start_run:!S.visit,
     interests:S.interests.map(function(x){return {id:x.id,label:x.label,kind:x.kind,dial:x.dial,mode:x.mode,reading:x.reading};})};
   S.msg='Saving\u2026'; render();
   fetch('/api/interests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
    .then(function(res){
      if(!res.ok||!res.j||res.j.error){ S.msg=(res.j&&res.j.error)||'The shelf server could not save your answers.'; render(); return; }
+     var visit=S.visit;
      close();
      try{window.dispatchEvent(new Event('shelf:interests'));window.dispatchEvent(new Event('shelf:survey-saved'));}catch(_){}
+     if(visit){visit.saved(res.j);return;}
      var run=res.j.run;
      toast(S.name+(run==='started'?' is saved \u2014 new picks are brewing now.':
        run==='busy'?' is saved \u2014 a brew is already under way, so press curate now in Settings when it ends.':
@@ -2541,7 +2552,8 @@ function open(){
   host.id='shelf-survey';
   host.setAttribute('role','dialog');
   host.setAttribute('aria-modal','true');
-  host.setAttribute('aria-label',S.name+' survey');
+  host.setAttribute('aria-label',S.visit?'Your order at the counter':S.name+' survey');
+  if(S.visit)host.className='visit';
   document.body.appendChild(host);
   oldOverflow=document.body.style.overflow;
   document.body.style.overflow='hidden';
@@ -2554,8 +2566,12 @@ function close(){
   document.body.style.overflow=oldOverflow;
 }
 
-function start(force){
-  fetch('/api/interests').then(function(r){return r.json();}).then(function(d){
+/* force: true from SHELF_SURVEY.open() (the Settings retake, which she can
+   leave); 'plain' when she skipped the first visit (the survey is still
+   owed). DOMContentLoaded passes an Event. visit: the first visit's hooks
+   when the survey is its third stop. */
+function start(force,visit){
+  return fetch('/api/interests').then(function(r){return r.json();}).then(function(d){
     if(!d||d.error)return;
     S={name:d.name||'The book brew',
        picks:d.picks||12,
@@ -2566,21 +2582,592 @@ function start(force){
                  mode:i.mode||'new',romance:!!i.romance,
                  reading:(i.reading||[]).map(function(r){return {title:r.title,author:r.author};})};
        }),
-       catalog:d.catalog||[],split:d.split||[],step:1,forId:null,results:[],msg:''};
-    /* force is true only from SHELF_SURVEY.open(); DOMContentLoaded passes an Event */
-    S.retake=force===true;
-    if(d.need_survey||force===true)open();
+       catalog:d.catalog||[],split:d.split||[],step:1,forId:null,results:[],msg:'',visit:visit||null};
+    S.retake=force===true||!!(visit&&visit.retake);
+    if(visit||force===true){open();return;}
+    /* a new, empty shelf is greeted by the first visit, which brings the
+       survey in as its third stop; a shelf with books gets the survey alone */
+    if(d.first_visit&&force!=='plain'&&window.SHELF_VISIT){window.SHELF_VISIT.open();return;}
+    if(d.need_survey)open();
   }).catch(function(){});
 }
 
 /* the Settings tab's "Retake the survey" opens the same survey, filled in. It
    reads the file again each time, so answers changed on the tab show up. */
-window.SHELF_SURVEY={open:function(){ if(!host)start(true); },reload:start};
+window.SHELF_SURVEY={open:function(){ if(!host)start(true); },reload:start,
+  plain:function(){ if(!host)start('plain'); },
+  inVisit:function(hooks){ if(!host)return start(null,hooks); }};
 
 try{
   if(document.readyState!=='loading')start();
   else document.addEventListener('DOMContentLoaded',start);
 }catch(e){}
+})();
+</script>
+<!-- The first visit (THS-72): a new, empty shelf is walked in through the
+     shop door to the coffee counter, and stocked on the way. Five stops: the
+     doorway, the counter (the Goodreads export file, books added by hand, or
+     nothing), her order (the book brew survey), a tasting flight of
+     well-loved books with dial suggestions, and the first issue (the
+     OpenRouter key and curate now). It opens only when the server says
+     first_visit (the survey is owed and the shelf holds no marked or added
+     book); Settings can open it again. Every stop has a plain way past it. -->
+<script>
+(function(){
+'use strict';
+var STOPS=['Doorway','Counter','Your order','Tasting flight','First issue'];
+var SHOP='assets/shop-warm.png', SHOP_W=1009, SHOP_H=690;
+/* the inside of the shop. The project has no inside drawing yet (the counter
+   with bookshelves along the side), so the Books & Coffee drawing stands in;
+   swap this one name when the inside drawing arrives. */
+var INSIDE='assets/cafe.png', INSIDE_W=947, INSIDE_H=750;
+/* the door on the shop-front drawing, as a share of its width and height:
+   the camera walks into it */
+var DOOR='63.5% 72%';
+var VERDICTS=[['want','want'],['read','read'],['loved','loved'],['skip','not for me'],['','not sure']];
+var V=null, host=null, styled=false, oldOverflow='';
+
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function btn(label,fn,cls,aria){var b=el('button',cls||'',label);b.type='button';if(aria)b.setAttribute('aria-label',aria);if(fn)b.addEventListener('click',fn);return b;}
+function plural(n,one,many){return n+' '+(n===1?one:(many||one+'s'));}
+function post(url,body,method){
+  return fetch(url,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};},function(){return {ok:r.ok,j:{}};});});
+}
+function motion(){
+  try{ return !(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; }
+}
+function aria(v,t){return v==='want'?'want to read '+t:v==='read'?'mark '+t+' read':v==='loved'?'loved '+t:v==='skip'?'not for me — '+t:'not sure — '+t;}
+
+var CSS=[
+'#shelf-visit{position:fixed;inset:0;z-index:9999;background:#EDE6D8;overflow-y:auto;color:#211E19;font-family:"EB Garamond",Garamond,Georgia,serif}',
+'#shelf-visit *,#shelf-survey .fv-stops *{box-sizing:border-box}',
+'#shelf-visit .wrap{max-width:760px;margin:0 auto;padding:16px 16px 72px}',
+'.fv-stops{display:flex;gap:4px;margin:0 0 12px;padding:0;list-style:none;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#635846}',
+'.fv-stops li,#shelf-survey .fv-stops li{flex:1;min-width:0;border-top:3px solid #C6BBA3;padding:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:none;display:block;font-size:inherit}',
+'.fv-stops li.on,#shelf-survey .fv-stops li.on{border-top-color:#1E3A2F;color:#1E3A2F}',
+'.fv-banner{height:120px;margin:0 0 16px;background:#FBF6EC;border:1px solid #C6BBA3;display:flex;align-items:center;justify-content:center;overflow:hidden}',
+'.fv-banner img{height:112px;width:auto;mix-blend-mode:multiply}',
+'#shelf-visit .stage{position:relative;height:clamp(230px,46vh,430px);overflow:hidden;border:1px solid #C6BBA3;background:#1E3A2F}',
+'#shelf-visit .stage.small{height:150px}',
+'#shelf-visit .pic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}',
+'#shelf-visit .pic.shop{background:#1E3A2F;padding:18px}',
+'#shelf-visit .pic.shop img{max-width:100%;max-height:100%;width:auto;height:auto}',
+'#shelf-visit .pic.in{background:#FBF6EC;opacity:0;padding:10px}',
+'#shelf-visit .pic.in svg{width:100%;height:100%}',
+'#shelf-visit .pic.in image{mix-blend-mode:multiply}',
+'#shelf-visit .cap{margin:8px 0 0;font-style:italic;font-size:15px;color:#635846;min-height:22px}',
+'#shelf-visit .stage.small+.cap{display:none}',
+'#shelf-visit .top{display:flex;justify-content:flex-end;margin:-6px 0 4px}',
+'#shelf-visit .lnk{font-family:inherit;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6E2A2A;background:transparent;border:none;text-decoration:underline;text-decoration-color:#A8863F;text-underline-offset:5px;padding:6px 2px;min-height:44px;cursor:pointer}',
+'#shelf-visit .eyebrow{margin:18px 0 0;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:#635846}',
+'#shelf-visit h2{font-family:"Cormorant Garamond",Garamond,serif;font-weight:300;font-size:clamp(28px,5vw,38px);line-height:1.15;margin:8px 0 6px;outline:none}',
+'#shelf-visit h2:focus,#shelf-visit h2:focus-visible{outline:none;box-shadow:none}',
+'#shelf-visit .sub{margin:0 0 16px;font-style:italic;font-size:17px;line-height:1.5;color:#635846}',
+'#shelf-visit .btn{font-family:inherit;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;padding:13px 20px;min-height:44px;border:1px solid #1E3A2F;background:#1E3A2F;color:#F3EDE1;cursor:pointer}',
+'#shelf-visit .btn.quiet{background:transparent;color:#635846;border-color:#C6BBA3}',
+'#shelf-visit .btn[disabled]{opacity:.45;cursor:default}',
+'#shelf-visit .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+'#shelf-visit .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid #C6BBA3}',
+'#shelf-visit .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+'#shelf-visit .choice{text-align:left;background:#FBF6EC;border:1px solid #C6BBA3;border-left:4px solid #A8863F;padding:12px 14px;min-height:64px;color:#211E19;font-family:"Cormorant Garamond",Garamond,serif;font-size:21px;line-height:1.15;cursor:pointer}',
+'#shelf-visit .choice small{display:block;margin-top:3px;font-family:"EB Garamond",Garamond,serif;font-size:14px;font-style:italic;color:#635846}',
+'#shelf-visit .choice[aria-pressed="true"]{border-left-color:#1E3A2F;background:#F3EDE1;box-shadow:inset 0 0 0 1px #1E3A2F}',
+'#shelf-visit .panel{background:#FBF6EC;border:1px solid #C6BBA3;padding:14px 16px;margin-top:12px;font-size:16px;line-height:1.55}',
+'#shelf-visit ol{margin:4px 0 12px 20px;padding:0}',
+'#shelf-visit ol li{margin:2px 0}',
+'#shelf-visit .tiny{font-size:14px;line-height:1.5;color:#635846;margin:8px 0 0}',
+'#shelf-visit .msg{margin:12px 0 0;font-style:italic;font-size:15px;color:#6E2A2A;min-height:22px}',
+'#shelf-visit input[type=text],#shelf-visit input[type=password]{font-family:inherit;font-size:16px;min-height:44px;background:#fffaf1;border:1px solid #C6BBA3;padding:10px 12px;color:#211E19;flex:1 1 220px;min-width:0}',
+'#shelf-visit label.file{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}',
+'#shelf-visit .ser{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0;border-bottom:1px solid #E3DAC6;cursor:pointer}',
+'#shelf-visit .ser input{width:20px;height:20px;margin:0;accent-color:#1E3A2F;flex:0 0 auto}',
+'#shelf-visit .ser .au{margin-left:auto;font-size:13px;color:#635846;text-align:right}',
+'#shelf-visit .res{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E3DAC6}',
+'#shelf-visit .res .t{flex:1 1 200px;min-width:0;font-size:17px;line-height:1.3}',
+'#shelf-visit .res .t i{display:block;font-size:14px;color:#635846}',
+'#shelf-visit .vd{display:flex;flex-wrap:wrap;gap:4px}',
+'#shelf-visit .vd button{flex:1 1 auto;font-family:inherit;font-size:13px;padding:6px 8px;min-height:44px;min-width:44px;border:1px solid #C6BBA3;background:#FBF6EC;color:#4A443A;cursor:pointer}',
+'#shelf-visit .vd button[aria-pressed="true"]{background:#1E3A2F;border-color:#1E3A2F;color:#F3EDE1}',
+'#shelf-visit .vd button[data-v="skip"][aria-pressed="true"]{background:#6E2A2A;border-color:#6E2A2A}',
+'#shelf-visit .vd button[data-v=""][aria-pressed="true"]{background:#635846;border-color:#635846}',
+'#shelf-visit .flight{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;margin-top:6px}',
+'#shelf-visit .bk{display:flex;flex-direction:column;gap:6px;min-width:0}',
+'#shelf-visit .cover{aspect-ratio:2/3;width:100%;background:#E3DAC6;overflow:hidden;box-shadow:0 1px 0 #C6BBA3}',
+'#shelf-visit .cover img{width:100%;height:100%;object-fit:cover;display:block}',
+'#shelf-visit .house{height:100%;padding:8px;color:#E9D9A6;display:flex}',
+'#shelf-visit .house div{border:1px solid #C9A85A;flex:1;padding:12px 6px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;font-family:"Cormorant Garamond",Garamond,serif}',
+'#shelf-visit .house b{font-weight:500;font-size:18px;line-height:1.15}',
+'#shelf-visit .bk .tt{font-family:"Cormorant Garamond",Garamond,serif;font-size:19px;line-height:1.15;margin:0}',
+'#shelf-visit .bk .au{font-size:14px;font-style:italic;color:#635846;margin:0}',
+'#shelf-visit .bk .ln{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#635846;margin:0}',
+'#shelf-visit .sugg{border-top:1px solid #C6BBA3;padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:17px}',
+'#shelf-visit .sugg span{flex:1 1 260px}',
+'#shelf-visit .panel .sugg:first-child{border-top:none;padding-top:0}',
+'#shelf-visit .brewed{margin-top:14px;padding:14px 16px;border:1px solid #1E3A2F;background:#F3EDE1;font-size:17px}',
+'@media (max-width:640px){#shelf-visit .choices{grid-template-columns:1fr}#shelf-visit .flight{grid-template-columns:repeat(2,1fr)}.fv-stops li span,#shelf-survey .fv-stops li span{display:none}.fv-stops li.cur,#shelf-survey .fv-stops li.cur{flex:4}.fv-stops li.cur span,#shelf-survey .fv-stops li.cur span{display:inline}#shelf-visit .stage.small{height:120px}}',
+'#shelf-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;background:#1E3A2F;color:#F3EDE1;padding:14px 22px;font-family:"EB Garamond",Garamond,Georgia,serif;font-size:17px;max-width:90vw}'
+].join('\n');
+
+function style(){
+  if(styled)return; styled=true;
+  var s=document.createElement('style'); s.textContent=CSS; document.head.appendChild(s);
+}
+
+/* the five stops, with the current one and the ones before it lit */
+function stopsBar(cur){
+  style();
+  var ol=el('ol','fv-stops');
+  ol.setAttribute('aria-label','The first visit: stop '+(cur+1)+' of 5, '+STOPS[cur]);
+  STOPS.forEach(function(nm,i){
+    var li=el('li',(i<=cur?'on':'')+(i===cur?' cur':''),String(i+1));
+    li.appendChild(el('span','',' '+nm));
+    li.setAttribute('aria-hidden','true');ol.appendChild(li);
+  });
+  return ol;
+}
+/* the inside of the shop as a small picture over a stop */
+function banner(){
+  style();
+  var d=el('div','fv-banner'),img=el('img');
+  img.src=INSIDE;img.alt='';img.setAttribute('aria-hidden','true');
+  d.appendChild(img);return d;
+}
+
+/* ---- the stage: the shop front, then the inside --------------------------
+   The camera walks into the door of the shop-front drawing; then the inside
+   picture is inked in by one brush stroke that sweeps across it, row by row
+   (a mask over the real drawing: a picture cannot draw its own lines). */
+function inkPath(){
+  var rows=6,h=INSIDE_H/rows,d='';
+  for(var r=0;r<rows;r++){
+    var y=Math.round(h*r+h/2), a=r%2?INSIDE_W+60:-60, b=r%2?-60:INSIDE_W+60;
+    d+=(r?' L':'M')+a+','+y+' L'+b+','+y;
+  }
+  return d;
+}
+function stage(small){
+  var st=el('div','stage'+(small?' small':''));
+  st.setAttribute('aria-hidden','true');
+  var shop=el('div','pic shop'),si=el('img');
+  si.src=SHOP;si.width=SHOP_W;si.height=SHOP_H;si.alt='';
+  shop.appendChild(si);
+  var inside=el('div','pic in');
+  var ns='http://www.w3.org/2000/svg';
+  inside.innerHTML='<svg xmlns="'+ns+'" viewBox="0 0 '+INSIDE_W+' '+INSIDE_H+'" preserveAspectRatio="xMidYMid meet">'+
+    '<defs><filter id="fv-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="18"/></filter>'+
+    '<mask id="fv-ink" maskUnits="userSpaceOnUse" x="0" y="0" width="'+INSIDE_W+'" height="'+INSIDE_H+'">'+
+    '<path class="stroke" filter="url(#fv-soft)" d="'+inkPath()+'" fill="none" stroke="#fff" stroke-width="'+Math.ceil(INSIDE_H/6+24)+'" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="0"/>'+
+    '</mask></defs><image href="'+INSIDE+'" width="'+INSIDE_W+'" height="'+INSIDE_H+'" mask="url(#fv-ink)"/></svg>';
+  st.appendChild(shop);st.appendChild(inside);
+  if(V.inside||small){shop.style.opacity='0';inside.style.opacity='1';}
+  return st;
+}
+
+function walkIn(st,done){
+  var shop=st.querySelector('.pic.shop'),inside=st.querySelector('.pic.in'),stroke=st.querySelector('.stroke');
+  if(!motion()){shop.style.opacity='0';inside.style.opacity='1';done();return;}
+  var img=shop.querySelector('img');
+  img.style.transformOrigin=DOOR;
+  img.style.transition='transform 1700ms cubic-bezier(.55,0,.75,.2)';
+  shop.style.transition='opacity 500ms ease-in 1250ms';
+  stroke.style.transition='none';stroke.setAttribute('stroke-dashoffset','1');stroke.style.strokeDashoffset='1';
+  inside.style.transition='none';inside.style.transform='scale(1.12)';
+  st.getBoundingClientRect();
+  img.style.transform='scale(6)';shop.style.opacity='0';
+  setTimeout(function(){
+    inside.style.transition='opacity 300ms ease-out, transform 2600ms ease-out';
+    inside.style.opacity='1';inside.style.transform='scale(1)';
+    stroke.style.transition='stroke-dashoffset 2600ms cubic-bezier(.45,.05,.55,.95)';
+    stroke.style.strokeDashoffset='0';
+  },1500);
+  setTimeout(done,4300);
+}
+
+/* ---- the stops ------------------------------------------------------------ */
+function doorway(f){
+  f.appendChild(el('p','eyebrow','Welcome'));
+  f.appendChild(h('A little bookshop with a coffee counter, just for you.'));
+  f.appendChild(el('p','sub','Your shelf is empty. Come in and we will stock it together.'));
+  var row=el('div','row');
+  var go=btn('Step inside',function(){
+    go.disabled=true;
+    V.cap='';cap();
+    walkIn(host.querySelector('.stage'),function(){V.inside=true;V.stop=1;render(true);});
+  },'btn');
+  row.appendChild(go);f.appendChild(row);
+}
+
+function counter(f){
+  f.appendChild(el('p','eyebrow','At the counter'));
+  f.appendChild(h('What are you bringing in today?'));
+  f.appendChild(el('p','sub','Books you have read help the curator learn your taste.'));
+  var ch=el('div','choices');
+  [['gr','Bring my Goodreads shelf','your Goodreads export file'],
+   ['hand','Add books by hand','search for a few you loved'],
+   ['none','Start with nothing','go straight to your order']].forEach(function(c){
+    var b=el('button','choice',c[1]);b.type='button';
+    b.appendChild(el('small','',c[2]));
+    b.setAttribute('aria-pressed',String(V.pick===c[0]));
+    b.addEventListener('click',function(){
+      if(c[0]==='none'){V.pick='none';toOrder();return;}
+      V.pick=c[0];V.msg='';render();
+    });
+    ch.appendChild(b);
+  });
+  f.appendChild(ch);
+  if(V.pick==='gr')f.appendChild(grPanel());
+  if(V.pick==='hand')f.appendChild(handPanel());
+  if(V.msg)f.appendChild(status(V.msg));
+  if(V.pick==='gr'||V.pick==='hand'){
+    var nav=el('div','nav');
+    nav.appendChild(el('span','tiny',V.added?plural(V.added,'book')+' on your shelf so far.':''));
+    nav.appendChild(btn('Next: your order',toOrder,'btn'));
+    f.appendChild(nav);
+  }
+}
+function status(t){var p=el('p','msg',t);p.setAttribute('role','status');return p;}
+
+/* the Goodreads export file, read and imported by the same server calls as
+   Settings › Import. Goodreads gives other apps no sign-in, and its shelves
+   open only to a signed-in reader, so the file is the one way in. */
+function grPanel(){
+  var p=el('div','panel');
+  p.appendChild(el('p','','Get your export file from Goodreads:'));
+  var ol=el('ol');
+  ['On the Goodreads website, open My Books.','Choose Import and export.','Press Export library, then download the file it makes.']
+    .forEach(function(t){ol.appendChild(el('li','',t));});
+  p.appendChild(ol);
+  var lab=el('label','file');
+  var b=el('span','btn','Choose the file');
+  var inp=el('input');inp.type='file';inp.accept='.csv,text/csv';
+  inp.style.cssText='position:absolute;width:1px;height:1px;opacity:0';
+  inp.setAttribute('aria-label','Choose your Goodreads export file');
+  inp.addEventListener('change',function(){
+    var file=inp.files&&inp.files[0];if(!file)return;
+    V.gr={name:file.name};V.msg='Reading the file…';render();
+    file.text().then(function(t){
+      V.gr.text=t;
+      return post('/api/import/goodreads',{text:t,dry:true});
+    }).then(function(r){
+      if(!r.ok||r.j.error){V.gr=null;V.msg=r.j.error||'The shelf server could not read that file.';render();return;}
+      V.gr.preview=r.j;V.gr.track={};
+      (r.j.series||[]).forEach(function(s){V.gr.track[s.name]=!!s.ticked;});
+      V.msg='Check what comes in, then press import.';render();
+    }).catch(function(){V.msg='The shelf server did not answer — try again.';render();});
+  });
+  lab.appendChild(inp);lab.appendChild(b);
+  if(V.gr&&V.gr.name)lab.appendChild(el('span','tiny',V.gr.name));
+  p.appendChild(lab);
+  var pv=V.gr&&V.gr.preview;
+  if(pv&&!V.gr.done){
+    var c=pv.counts||{},parts=[];
+    if(c.read)parts.push(c.read+' read');if(c.loved)parts.push(c.loved+' loved');
+    if(c.want)parts.push(c.want+' want');if(c.skip)parts.push(c.skip+' not for me');
+    p.appendChild(el('p','',parts.length?parts.join(' · '):'Nothing new to import'));
+    if(pv.reading)p.appendChild(el('p','tiny',plural(pv.reading,'book')+' you are reading now.'));
+    if(pv.left_out)p.appendChild(el('p','tiny',plural(pv.left_out,'book')+' left out ('+(pv.left_why||[]).map(function(x){return x.n+' '+x.why;}).join(', ')+').'));
+    if((pv.series||[]).length){
+      p.appendChild(el('p','tiny','Series to follow. A ticked series brings its new books to Home.'));
+      pv.series.forEach(function(s,i){
+        var row=el('label','ser'),cb=el('input');cb.type='checkbox';cb.checked=!!V.gr.track[s.name];
+        cb.addEventListener('change',function(){V.gr.track[s.name]=cb.checked;});
+        row.appendChild(cb);row.appendChild(el('span','',s.name));row.appendChild(el('span','au',s.author+' · '+s.read+' read'));
+        p.appendChild(row);
+      });
+    }
+    var go=btn('Import '+plural(pv.total||0,'book'),grImport,'btn');
+    go.disabled=!pv.total;go.style.marginTop='12px';
+    p.appendChild(go);
+  }
+  return p;
+}
+function grImport(){
+  if(!V.gr||!V.gr.text||V.busy)return;
+  V.busy=true;V.msg='Importing…';render();
+  var track=Object.keys(V.gr.track).filter(function(k){return V.gr.track[k];});
+  post('/api/import/goodreads',{text:V.gr.text,dry:false,track:track}).then(function(r){
+    V.busy=false;
+    if(!r.ok||r.j.error){V.msg=r.j.error||'The import failed — try again.';render();return;}
+    V.gr.done=true;V.added+=(r.j.imported||0);
+    V.msg='Imported '+plural(r.j.imported||0,'book')+'. They are on My Shelf and in Finished Brews.';
+    render();
+  }).catch(function(){V.busy=false;V.msg='The shelf server did not answer — nothing was imported.';render();});
+}
+
+/* books by hand: the same Apple Books and Goodreads search as + add a book */
+function handPanel(){
+  var p=el('div','panel');
+  p.appendChild(el('p','','Search for a few books you loved, read or want to read.'));
+  var row=el('div','row'),inp=el('input');
+  inp.type='text';inp.placeholder='a title or an author';inp.setAttribute('aria-label','Search Apple Books and Goodreads');
+  if(V.q)inp.value=V.q;
+  var go=btn('Search',function(){search(inp.value.trim());},'btn');
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')search(inp.value.trim());});
+  row.appendChild(inp);row.appendChild(go);p.appendChild(row);
+  (V.results||[]).forEach(function(r){
+    var line=el('div','res'),t=el('div','t',r.title);
+    t.appendChild(el('i','',r.author+(r.source==='goodreads'?' · on Goodreads':'')));
+    line.appendChild(t);
+    line.appendChild(verdictRow(r,VERDICTS.slice(0,3),null));
+    p.appendChild(line);
+  });
+  return p;
+}
+function search(q){
+  if(!q){V.msg='Type a title or an author first.';render();return;}
+  V.q=q;V.msg='Searching Apple Books and Goodreads…';V.results=[];render();
+  fetch('/api/search?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(j){
+    if(V.q!==q)return;
+    var res=(j&&j.results)||[];
+    V.results=res.slice(0,8);
+    V.msg=res.length?'Press a mark to put a book on your shelf.':(j&&j.goodreads==='down'?'Apple Books has no match, and Goodreads did not answer — try again.':'No books found for “'+q+'”.');
+    render();
+  }).catch(function(){V.msg='The shelf server did not answer — try again.';render();});
+}
+
+/* one book's marks, as the verdict row: the lit choice is its mark now, and
+   pressing it again takes it off. A mark files the book as an added book and
+   sets its verdict through /api/state, the same path as every mark. */
+function verdictRow(b,choices,interest){
+  var d=el('div','vd');
+  d.setAttribute('role','group');d.setAttribute('aria-label','Your mark for '+b.title);
+  var cur=V.marks[b.id];
+  choices.forEach(function(c){
+    var on=cur===undefined?false:cur===c[0];
+    var x=btn(c[1],function(){mark(b,on&&c[0]?null:c[0],interest);},'',aria(c[0],b.title));
+    x.setAttribute('data-v',c[0]);x.setAttribute('aria-pressed',String(on));
+    d.appendChild(x);
+  });
+  return d;
+}
+function mark(b,v,interest){
+  var was=V.marks[b.id];
+  V.marks[b.id]=v===null?undefined:v;
+  if(V.marks[b.id]===undefined)delete V.marks[b.id];
+  render();
+  var now=Date.now(),st={};
+  if(v){
+    st[b.id]={s:v,t:now};
+    var rec={id:b.id,title:b.title,author:b.author,date:b.date,cover:b.cover,genre:b.genre,
+      appleId:b.appleId,url:b.url,gr:b.gr,series:b.series,series_num:b.series_num};
+    if(interest)rec.interest=interest;
+    var first=!(was);
+    (first?post('/api/books',rec):Promise.resolve({ok:true,j:{book:true}})).then(function(r){
+      if(!r.ok||!r.j.book)throw new Error(r.j.error||'');
+      return post('/api/state',{states:st});
+    }).then(function(r){
+      if(!r.ok)throw new Error('');
+      if(first)V.added++;
+      changed();render();
+    }).catch(function(e){
+      if(V.marks[b.id]===v){ if(was)V.marks[b.id]=was; else delete V.marks[b.id]; }
+      V.msg=(e&&e.message)||'The mark did not save — try again.';render();
+    });
+  } else if(was){
+    /* a mark taken back takes the added book off the shelf again */
+    st[b.id]={s:null,t:now};
+    post('/api/state',{states:st}).then(function(){return post('/api/books',{id:b.id},'DELETE');})
+      .then(function(){V.added=Math.max(0,V.added-1);changed();render();})
+      .catch(function(){V.msg='The shelf server did not answer — try again.';render();});
+  }
+}
+function changed(){try{window.dispatchEvent(new Event('shelf:imported'));}catch(e){}}
+
+/* stop 3: the survey, in café dress, is her order */
+function toOrder(){
+  V.stop=2;V.msg='';hide();
+  var p=window.SHELF_SURVEY&&window.SHELF_SURVEY.inVisit({
+    retake:V.retake,
+    back:function(){V.stop=1;show();},
+    saved:function(){V.stop=3;V.flight=null;show();pourFlight();}
+  });
+  if(!p){V.stop=1;show();}
+}
+
+/* stop 4: the tasting flight */
+function pourFlight(){
+  V.flightMsg='Pouring the flight…';render();
+  fetch('/api/flight').then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};});}).then(function(r){
+    if(!r.ok||r.j.error){V.flight={books:[],short:[]};V.flightMsg=(r.j.error||'Apple Books did not answer')+'.';render();return;}
+    V.flight=r.j;V.flightMsg='';render();
+  }).catch(function(){V.flight={books:[],short:[]};V.flightMsg='The shelf server did not answer — try again, or skip the tasting.';render();});
+}
+function flight(f){
+  var books=(V.flight&&V.flight.books)||[];
+  f.appendChild(el('p','eyebrow','A tasting flight'));
+  var n=books.length;
+  f.appendChild(h(n?(n===9?'Nine':String(n))+' well-loved book'+(n===1?'':'s')+'. Tell us how each one tastes.':'A few well-loved books to taste.'));
+  f.appendChild(el('p','sub','Mark the ones you know or like the sound of. “Not sure” leaves no mark.'));
+  if(V.flightMsg)f.appendChild(status(V.flightMsg));
+  if(books.length){
+    var g=el('div','flight');
+    books.forEach(function(b){
+      var d=el('div','bk'),cv=el('div','cover');
+      if(b.cover){var im=el('img');im.src=b.cover;im.alt='Cover of '+b.title;im.loading='lazy';cv.appendChild(im);}
+      else{var hs=el('div','house'),fr=el('div');hs.style.background=cloth(b.id);fr.appendChild(el('span','','☕︎'));fr.appendChild(el('b','',b.title));fr.appendChild(el('i','',b.author));hs.appendChild(fr);cv.appendChild(hs);}
+      d.appendChild(cv);
+      d.appendChild(el('p','ln',b.label));
+      d.appendChild(el('p','tt',b.title));
+      d.appendChild(el('p','au',b.author));
+      d.appendChild(verdictRow(b,VERDICTS,b.interest));
+      g.appendChild(d);
+    });
+    f.appendChild(g);
+  }
+  (V.flight&&V.flight.short||[]).forEach(function(s){
+    f.appendChild(el('p','tiny','Apple Books has '+(s.found?'only '+plural(s.found,'well-loved book'):'no well-loved books')+' for '+s.label+' yet.'));
+  });
+  if(V.suggest){
+    var box=el('div','panel');
+    if(!V.suggest.length)box.appendChild(el('p','','Your marks keep every dial where it is.'));
+    V.suggest.forEach(function(s){
+      var row=el('div','sugg');
+      var done=V.turned[s.id];
+      row.appendChild(el('span','',done?s.label+' is now '+s.to+'.':'Your marks lean '+(s.way==='up'?'toward ':'away from ')+s.label+'. Turn it '+s.way+' from '+s.dial+' to '+s.to+'?'));
+      if(!done)row.appendChild(btn('Turn it '+s.way,function(){turn(s);},'btn quiet','Turn '+s.label+' '+s.way+' to '+s.to));
+      box.appendChild(row);
+    });
+    f.appendChild(box);
+  }
+  var nav=el('div','nav');
+  nav.appendChild(btn(V.suggest?'Pour again':'Pour my results',pour,'btn quiet'));
+  nav.appendChild(btn('Next: your first issue',function(){V.stop=4;render(true);},'btn'));
+  f.appendChild(nav);
+}
+function cloth(id){var c=['#1E3A2F','#6E2A2A','#2F3E58','#4B3A5C','#5A3A2A','#34505A'],n=0;for(var i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))>>>0;return c[n%c.length];}
+function pour(){
+  var books=(V.flight&&V.flight.books)||[],marks=[];
+  books.forEach(function(b){if(V.marks[b.id])marks.push({interest:b.interest,s:V.marks[b.id]});});
+  post('/api/flight/pour',{marks:marks}).then(function(r){
+    if(!r.ok||r.j.error){V.flightMsg=r.j.error||'The shelf server could not read your marks.';render();return;}
+    V.suggest=r.j.suggest||[];V.flightMsg='';render();
+  }).catch(function(){V.flightMsg='The shelf server did not answer — try again.';render();});
+}
+function turn(s){
+  post('/api/interests/dial',{id:s.id,dial:s.to}).then(function(r){
+    if(!r.ok||r.j.error){V.flightMsg=r.j.error||'The dial did not save.';render();return;}
+    V.turned[s.id]=true;render();
+    try{window.dispatchEvent(new Event('shelf:interests'));window.dispatchEvent(new Event('shelf:survey-saved'));}catch(e){}
+  }).catch(function(){V.flightMsg='The shelf server did not answer — the dial did not change.';render();});
+}
+
+/* stop 5: the first issue, which needs her OpenRouter key */
+function issue(f){
+  f.appendChild(el('p','eyebrow','Your first issue'));
+  f.appendChild(h('One last thing before we brew.'));
+  if(V.brewed){
+    var b=el('div','brewed',V.brewed);b.setAttribute('role','status');f.appendChild(b);
+    var nav0=el('div','nav');nav0.appendChild(el('span'));nav0.appendChild(btn('Go to Home',finish,'btn'));f.appendChild(nav0);
+    return;
+  }
+  if(V.key===null){
+    f.appendChild(el('p','sub','Checking your settings…'));
+    fetch('/api/status').then(function(r){return r.json();}).then(function(j){V.key=!!(j&&j.key_set);render();})
+      .catch(function(){V.key=false;render();});
+    return;
+  }
+  var inp=null;
+  if(!V.key){
+    f.appendChild(el('p','sub','The curator needs your OpenRouter key to choose your monthly picks.'));
+    var lab=el('label','');lab.style.cssText='display:block;font-size:15px;color:#4A443A';
+    lab.appendChild(document.createTextNode('Your OpenRouter key'));
+    inp=el('input');inp.type='password';inp.autocomplete='off';inp.id='fv-key';inp.style.cssText='display:block;width:100%;margin-top:6px';
+    lab.appendChild(inp);f.appendChild(lab);
+    f.appendChild(el('p','tiny','It is kept on your own server, in the same place as Settings › Shelf keeps it.'));
+  } else f.appendChild(el('p','sub','Your OpenRouter key is saved. The curator is ready.'));
+  if(V.msg)f.appendChild(status(V.msg));
+  var nav=el('div','nav');
+  nav.appendChild(btn('Later — take me to Home',function(){
+    finish();
+    if(!V.key)toast('Add your OpenRouter key in Settings, then press curate now.');
+  },'lnk'));
+  nav.appendChild(btn('Brew my first issue',function(){brew(inp&&inp.value.trim());},'btn'));
+  f.appendChild(nav);
+}
+function brew(key){
+  if(!V.key&&!key){V.msg='Paste your OpenRouter key first.';render();return;}
+  V.msg='Brewing…';render();
+  (V.key?Promise.resolve({ok:true,j:{}}):post('/api/settings',{api_key:key})).then(function(r){
+    if(!r.ok||r.j.error)throw new Error(r.j.error||'Your key did not save.');
+    V.key=true;
+    return post('/api/run',{});
+  }).then(function(r){
+    V.msg='';
+    if(r.ok&&r.j.started)V.brewed='Your first issue is brewing. It arrives on Home in a few minutes.';
+    else if(r.j&&/already/.test(r.j.error||''))V.brewed='A brew is already under way. Your issue arrives on Home when it ends.';
+    else {V.msg=(r.j&&r.j.error)||'The brew did not start — try curate now in Settings.';}
+    render();
+  }).catch(function(e){V.msg=(e&&e.message)||'The shelf server did not answer — try again.';render();});
+}
+
+/* ---- the layer -------------------------------------------------------------- */
+function h(t){var x=el('h2','',t);x.setAttribute('tabindex','-1');return x;}
+function cap(){var c=host&&host.querySelector('.cap');if(c)c.textContent=V.cap||'';}
+function render(focus){
+  if(!host)return;
+  var st=V.stop;
+  var wrap=el('div','wrap');
+  wrap.appendChild(stopsBar(st));
+  var top=el('div','top');
+  if(V.retake)top.appendChild(btn('Leave the visit',finish,'lnk'));
+  else if(st<=1)top.appendChild(btn('Skip the visit',skip,'lnk'));
+  else if(st===3)top.appendChild(btn('Skip the tasting',function(){V.stop=4;render(true);},'lnk'));
+  wrap.appendChild(top);
+  /* the stage stays in the page while the scene changes, so the walk-in
+     keeps playing through a re-render */
+  var old=host.querySelector('.stage');
+  var stg=(old&&!focus)?old:stage(st>=2);
+  if(st>=2)stg.classList.add('small');
+  wrap.appendChild(stg);
+  var c=el('p','cap');c.setAttribute('aria-hidden','true');wrap.appendChild(c);
+  var f=el('div','scene');
+  if(st===0)doorway(f);else if(st===1)counter(f);else if(st===3)flight(f);else if(st===4)issue(f);
+  wrap.appendChild(f);
+  var keep=document.activeElement&&host.contains(document.activeElement)?document.activeElement.getAttribute('aria-label')||document.activeElement.textContent:null;
+  host.innerHTML='';
+  host.appendChild(wrap);
+  V.cap=st===0?'The Shelf, on the corner.':st===1?'Inside: the coffee counter, with books all around.':'';
+  cap();
+  if(focus){var hh=wrap.querySelector('h2');if(hh)hh.focus();}
+  else if(keep){var bs=wrap.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].getAttribute('aria-label')||bs[i].textContent)===keep){bs[i].focus();break;}}}
+}
+function hide(){if(host)host.style.display='none';}
+function show(){if(host){host.style.display='';render(true);}}
+
+function skip(){
+  /* the survey is still owed on a new shelf: skipping the visit opens it alone */
+  finish();
+  if(window.SHELF_SURVEY)window.SHELF_SURVEY.plain();
+}
+function finish(){
+  if(host&&host.parentNode)host.parentNode.removeChild(host);
+  host=null;
+  document.body.style.overflow=oldOverflow;
+  changed();
+  try{window.dispatchEvent(new Event('shelf:interests'));}catch(e){}
+}
+function toast(msg){
+  var t=el('div','',msg);t.id='shelf-toast';t.setAttribute('role','status');
+  document.body.appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},7000);
+}
+
+function open(retake){
+  if(host)return;
+  style();
+  V={stop:0,inside:false,retake:!!retake,pick:null,gr:null,q:'',results:[],marks:{},added:0,msg:'',
+     flight:null,flightMsg:'',suggest:null,turned:{},key:null,brewed:'',busy:false,cap:''};
+  host=el('div','');host.id='shelf-visit';
+  host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','The first visit to The Shelf');
+  document.body.appendChild(host);
+  oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+  render(true);
+}
+
+/* the survey asks for the visit on a new, empty shelf; Settings' "Visit the
+   doorway again" opens it on purpose, and she can leave it at any stop */
+window.SHELF_VISIT={open:function(){open(false);},again:function(){open(true);},stopsBar:stopsBar,banner:banner};
 })();
 </script>
 
