@@ -239,3 +239,54 @@ class FollowBabysAgeTests(unittest.TestCase):
             m.date = real
         self.assertEqual((baby['birth'], baby['months_old'], baby['stage']['name']),
                          ('2026-05', 4, '4–6 months'))
+
+
+class BirthSaveRuleTests(unittest.TestCase):
+    """The rule the switch relies on, checked on every case in its bound: after
+    a save, an interest's birth is the month and year the page sent when it
+    sent one (on a real-life interest only), no birth field when it sent an empty
+    value, and the old birth when it sent no birth or a value that is not a
+    month and year. Bound: no birth or a birth on file; the birth left out,
+    null, empty, every "YYYY-MM" from 2020 to 2027 with months 00 to 13, and
+    five other shapes; a topic and a story interest."""
+
+    SHAPES = ('2026-5', '2026-05-14', 'May 2026', ' 2026-05', 202605)
+
+    def test_every_case(self):
+        sends = [('left out',), (None,), ('',)]
+        sends += [('%04d-%02d' % (y, mo),) for y in range(2020, 2028) for mo in range(0, 14)]
+        sends += [(s,) for s in self.SHAPES]
+        cases = 0
+        for kind in ('topic', 'story'):
+            for old in (None, '2025-11'):
+                for (sent,) in sends:
+                    _clear()
+                    doc = server.load_interests()
+                    i = {'id': 'baby', 'label': 'Baby development', 'kind': kind,
+                         'dial': 'into it', 'mode': 'both'}
+                    if old:
+                        i['birth'] = old
+                    doc['interests'] = [i]
+                    server.save_interests(doc)
+                    body = {'interests': [{'id': 'baby', 'label': 'Baby development',
+                                           'kind': kind, 'dial': 'into it', 'mode': 'both'}]}
+                    if sent != 'left out':
+                        body['interests'][0]['birth'] = sent
+                    server.interests_save(body)
+                    saved = json.loads(open(server.INTERESTS).read())['interests'][0]
+                    got = saved.get('birth')
+                    # the rule, worked out from the sent value, not from the code
+                    whole = (isinstance(sent, str) and len(sent) == 7 and sent[4] == '-'
+                             and sent[:4].isdigit() and sent[5:].isdigit()
+                             and 1 <= int(sent[5:]) <= 12)
+                    if kind == 'topic' and sent in (None, ''):
+                        want = None
+                    elif kind == 'topic' and whole:
+                        want = sent
+                    else:
+                        want = old
+                    self.assertEqual(got, want, (kind, old, sent))
+                    if want is None:
+                        self.assertNotIn('birth', saved, (kind, old, sent))
+                    cases += 1
+        self.assertEqual(cases, 2 * 2 * (3 + 8 * 14 + len(self.SHAPES)))
