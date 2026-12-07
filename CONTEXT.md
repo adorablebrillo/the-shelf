@@ -133,7 +133,7 @@ The brass name plate on a bookcase's arched top: the season's drink label and th
 The cover Finished Brews draws for a book that has no art: a cloth colour (the same book always the same colour), a thin gold frame, a cup mark, and the title and author in gold.
 
 **Book card**:
-What opens when a book in Finished Brews is tapped: the cover, title, author, series and volume ("book 3 of 3 · series complete"), interest, the read date and its season, the Goodreads link and the verdict row. A bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus goes back to the book. The only place a mark changes in Finished Brews.
+What opens when a book in Finished Brews is tapped: the cover, title, author, series and volume ("book 3 of 3 · series complete"; "book 4" when only the number is known, as for an added or imported book), interest, the read date and its season, the Goodreads link and the verdict row. A bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus goes back to the book. The only place a mark changes in Finished Brews.
 
 **Standalone**:
 A read book that isn't part of a series.
