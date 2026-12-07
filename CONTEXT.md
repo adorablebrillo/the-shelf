@@ -132,7 +132,7 @@ _Avoid_: brew season, month season
 The Finished Brews filter of everything marked read or loved, shown as one **bookcase** per season, newest first. A book stands in the season of the date of its read or loved mark, by the season table in `pipeline/build.py`; a book with no dated mark (the library's baked reads) stands in a last case, *Earlier reads*. Under each case: "N books this season". Home lists this season's finished books in the receipt, and its corner keeps a one-line count of the past 30 days.
 
 **Bookcase**:
-One season's books in Finished Brews: an arched dark-wood top with a gilt line and the plate, a dark back wall, a wooden shelf with a gold edge under each row, 3 books a shelf on a phone and 6 on a laptop. Real books stand face-out; the old leather spines and the one candle on each shelf are decoration only (hidden from screen readers and not pressable). The book that finishes a series carries a gold *✦ Series complete* plate.
+One season's books in Finished Brews: an arched dark-wood top with a gilt line and the plate, a dark back wall, a wooden shelf with a gold edge under each row, 3 books a shelf on a phone, 5 on an upright iPad and 6 on a laptop. Real books stand face-out; the old leather spines and the one candle on each shelf are decoration only (hidden from screen readers and not pressable). The book that finishes a series carries a gold *✦ Series complete* plate.
 
 **Plate**:
 The brass name plate on a bookcase's arched top: the season's drink label and the year it started in, such as "Christmas cocoa season 2026" (a January date belongs to the Christmas that began the year before). *House favourites* and *Not for me* name the other two cases.

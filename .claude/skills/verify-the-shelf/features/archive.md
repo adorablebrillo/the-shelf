@@ -3,11 +3,11 @@
 ## Sub-features
 
 - Count line: "N books read · N loved · N not for me", then three 44 px filter buttons (not tabs): Read & loved, Loved only, Not for me.
-- Read & loved: one bookcase per season, newest first. A book stands in the season of its read/loved mark's date (`SEASONS` in `pipeline/build.py`); the plate reads like "Christmas cocoa season 2026"; under it "N books this season". Baked reads with no dated mark stand in the last case, "Earlier reads". 3 books a shelf at 390 px, 6 at 1100 px and wider.
+- Read & loved: one bookcase per season, newest first. A book stands in the season of its read/loved mark's date (`SEASONS` in `pipeline/build.py`); the plate reads like "Christmas cocoa season 2026"; under it "N books this season". Baked reads with no dated mark stand in the last case, "Earlier reads". 3 books a shelf on a phone, 5 on an upright iPad (744 to 1032 px), 6 at 1100 px and wider.
 - Decoration (aria-hidden, not pressable): old leather spines and one candle per shelf. Real books stand face-out: real art, or a house edition (cloth, gold frame, cup, title and author) when there is none. Loved books carry "♥ loved it"; the book that finishes a series carries "✦ Series complete".
 - Loved only: one "House favourites" case.
 - Not for me: one case under "The returns cart".
-- Book card: opens on a tap; bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus returns to the book. It is the only place marks change here.
+- Book card: opens on a tap; bottom sheet on a phone, centred from 744 px (iPad and laptop); Escape and Close shut it and focus returns to the book. It is the only place marks change here.
 - The card's series line: a tracked series volume reads "The Harbor Letters · book 3 of 3"; a pick or an added book with a known number reads "Mistral Harbour · book 4" (no length), whether the build shipped it or the Goodreads import added it since. `tests/archive_book_number.py` checks the imported case.
 
 ## How to get to it (user POV)

@@ -61,7 +61,7 @@
     [data-m="corner-art-row"]{min-height:155px;padding-right:170px}
     [data-season="christmas"] [data-m="countdown"]{padding-right:162px !important}
   }
-  @media (max-width:880px){[data-m="woman-art"]{top:31px}}
+  @media (max-width:1032px){[data-m="woman-art"]{top:31px}}
   [data-m="populated-heading"]{display:flex;align-items:center;justify-content:space-between;gap:16px}
   [data-m="populated-heading"] > div{min-width:0}
   [data-m="populated-art"]{display:block;object-fit:contain;flex:none;width:191px;height:auto;translate:-10px 31px}
@@ -71,13 +71,13 @@
   [data-m="empty-art"][data-illustration="man"]{width:382px;translate:4px 50px}
   [data-m="empty-art"][data-illustration="cafe"]{width:415px;translate:12px 67px}
   /* The side panel's frame fits inside the window on every desktop height, so its footer and the bookshop never fall below the fold. */
-  @media (min-width:881px){
+  @media (min-width:1033px){
     [data-m="side"]{box-sizing:border-box;height:100dvh !important;padding-top:max(10px,env(safe-area-inset-top,0px)) !important;padding-bottom:max(10px,env(safe-area-inset-bottom,0px)) !important}
     [data-m="sidepanel"]{box-sizing:border-box}
   }
-  @media (min-width:881px) and (min-height:861px){[data-m="sidepanel"]{gap:8px !important}}
+  @media (min-width:1033px) and (min-height:861px){[data-m="sidepanel"]{gap:8px !important}}
   /* The bookshop keeps the free space under the nav and shrinks to fit it; it steps aside on the phone layout, where the side panel is a header, and in windows 700 px tall or less, where nothing is left to draw it in. */
-  @media (max-width:880px), (max-height:700px){[data-m="shop-art"]{display:none}}
+  @media (max-width:1032px), (max-height:700px){[data-m="shop-art"]{display:none}}
   @media (max-width:700px){
     [data-m="cornerin"]{position:relative}
     [data-m="cornerin"] [data-m="recentline"]{min-height:1.6em !important}
@@ -136,7 +136,7 @@
     [data-m="sidering"] text{display:none}
     [data-m="sidering"] [role="img"]{width:58px !important;height:58px !important}
   }
-  @media (max-width:880px){
+  @media (max-width:1032px){
     [data-m="frame"]{grid-template-columns:1fr !important}
     [data-m="side"]{position:static !important;height:auto !important}
     [data-m="sidenav"]{flex-direction:row !important;flex-wrap:wrap !important}
@@ -182,7 +182,7 @@
      Also folded from Aminaz's phone report: the panel's height:100% with
      content-box sizing made its gold frame + the stats line hang ~38px past
      the green, and the seal/season were hidden entirely — both fixed here. */
-  @media (max-width:880px){
+  @media (max-width:1032px){
     [data-m="sidenav"] button{width:auto !important;flex:0 1 auto !important;margin-right:0 !important;border-right:1px solid #3F6153 !important;padding:11px 14px !important}
     [data-m="sidenav"] button[aria-current="true"]{border-right:none !important}
     [data-m="sidepanel"]{height:auto !important;overflow:visible !important;box-sizing:border-box !important}
@@ -229,12 +229,12 @@
   }
   /* THS-39 (Home part 1): the phone's section bar moves to the bottom of the
      screen, so Home's content shows first. The sidebar keeps its masthead —
-     title, season label, counts — and retires its nav row and its ring below
-     880px (the plan's phone head is compact, like the preview's: the season's
-     drawings stay on the seal above 880 and in the corner's sprig). The bar
+     title, season label, counts — and retires its nav row and its ring at
+     1032px and below, the phone and the upright iPad (the season's drawings
+     stay on the seal above 1032 and in the corner's sprig). The bar
      keeps the 44px floor; the main padding gives it room above. */
   [data-m="bottomnav"]{display:none}
-  @media (max-width:880px){
+  @media (max-width:1032px){
     [data-m="sidenav"]{display:none !important}
     [data-m="sidering"]{display:none !important}
     [data-m="bottomnav"]{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
@@ -334,7 +334,8 @@
   }
   /* THS-98 (Home layout, "the counter"): Home is measured by its own width,
      not the window's, because the sidebar and the page padding take a fixed
-     share of it. At 760 px and up, reading now sits beside the season goal,
+     share of it. At 640 px and up (from the iPad mini held upright, whose
+     Home is 648 px wide), reading now sits beside the season goal,
      the picks run in two wide columns, and the small blocks share a row of
      three. Below that, everything stacks in one column, and the pick cards
      stay compact (small cover at the left, the four choices in one row). */
@@ -352,9 +353,9 @@
     [data-m="readnow"][data-many="true"] [data-m="verdicts"]{margin-top:14px !important;padding-top:12px !important}
   }
   /* a tall reading-now card does not stretch the season panel into an empty
-     block: the panel keeps its own height (one book is shorter than the
-     panel, so it still matches the panel's height as before) */
-  [data-m="toprow"] > [data-m="season"]{align-self:start}
+     block, and a season panel made tall by its receipt does not stretch the
+     reading-now card into one: each card keeps its own height */
+  [data-m="toprow"] > [data-m="season"],[data-m="toprow"] > [data-m="readnow"]{align-self:start}
   /* the picks: the card is a cover and a text column, and the four choices
      take the foot of the card */
   [data-m="picksgrid"]{grid-template-columns:minmax(0,1fr)}
@@ -387,7 +388,7 @@
   [data-m="rcpttotal"] .v{font-family:'Cormorant Garamond',Garamond,serif;font-size:22px;line-height:1;color:#6E2A2A}
   [data-m="rcptnote"]{margin:4px 0 0;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#635846}
   [data-m="rcptempty"]{margin:10px 0 0;font-style:italic;font-size:15px;color:#635846}
-  @container home (min-width:720px){
+  @container home (min-width:640px){
     [data-m="toprow"]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
     [data-m="toprow"] [data-m="readnow"] > div{padding:20px 22px !important}
     [data-m="toprow"] [data-m="readnow"] h2{font-size:clamp(24px,2.3vw,32px) !important}
@@ -474,15 +475,41 @@
     background:#FBF6EC;border:1px solid #A8863F;box-shadow:1px 2px 0 rgba(33,30,25,.15)}
   /* the book card: a sheet from the bottom on a phone, in the centre on a laptop */
   .arc-veil{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(33,30,25,.45)}
-  @media (min-width:881px){.arc-veil{align-items:center}}
+  @media (min-width:744px){.arc-veil{align-items:center}}
   .arc-sheet{box-sizing:border-box;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px));background:#FBF6EC;border-top:3px solid #A8863F}
-  @media (min-width:881px){.arc-sheet{border:1px solid #A8863F;border-top-width:3px}}
+  @media (min-width:744px){.arc-sheet{border:1px solid #A8863F;border-top-width:3px}}
   .arc-close{float:right;min-height:44px;padding:0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#635846}
   .arc-sheet-top{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start;clear:both}
   .arc-cover-card{width:84px;--cw:84px}
   .arc-card-h{margin:0;font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:25px;line-height:1.1}
   .arc-card-p{margin:5px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#635846}
   .arc-card-when{margin:8px 0 0;font-style:italic;font-size:16px;color:#4A443A}
+  /* The upright iPad (744 to 1032 px; TABLET in the script): a Finished Brews
+     shelf holds five books, sized from the case's width. 190 px is what a row
+     keeps for the case and shelf edges, the book margins and the spines. */
+  @media (min-width:744px) and (max-width:1032px){[data-m="arcwrap"] .arc-case{--cw:clamp(60px,calc((100cqw - 190px) / 5),112px)}}
+  /* The phone and the upright iPad: the masthead is one slim line, THE SHELF,
+     the issue and the season drink, so the first pick shows on the first
+     screen. "Est. one reader" and the counts move to the page's footer. */
+  [data-m="footcounts"]{display:none}
+  @media (max-width:1032px){
+    [data-m="footcounts"]{display:inline}
+    [data-m="side"]{padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px !important}
+    [data-m="sidepanel"]{flex-direction:row !important;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 16px !important;padding:9px 12px !important;overflow:hidden !important}
+    [data-m="sidetitle"]{display:flex;align-items:baseline;gap:12px;padding:0 !important}
+    [data-m="sideest"],[data-m="sidecounts"]{display:none !important}
+    [data-m="sidemark"]{font-size:26px !important;margin:0 !important;white-space:nowrap}
+    [data-m="sideissue"]{margin:0 !important;font-size:16px !important;white-space:nowrap}
+    [data-m="sideseason"]{white-space:nowrap}
+  }
+  /* the phone: the issue number alone keeps the line inside 375 px */
+  @media (max-width:480px){
+    [data-m="sidemonth"]{display:none}
+    [data-m="sidepanel"]{gap:2px 12px !important}
+    [data-m="sidemark"]{font-size:22px !important;letter-spacing:.1em !important}
+    [data-m="sideissue"]{font-size:15px !important}
+    [data-m="sideseason"]{letter-spacing:.16em !important}
+  }
 </style>
 </helmet>
 <div data-m="frame" data-season="{{ seasonKey }}" style="display:grid;grid-template-columns:276px minmax(0,1fr);min-height:100vh;background:#EDE6D8;color:#211E19;font-family:'EB Garamond',Georgia,serif;font-size:16px;line-height:1.6">
@@ -494,10 +521,10 @@
       <sc-if value="{{ isWinter }}"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><g id="wi-pn"><path d="M-9 0L9 0M-8 0l2.2-3.4M-8 0l2.2 3.4M-5.5 0l2.2-3.4M-5.5 0l2.2 3.4M-3 0l2.2-3.4M-3 0l2.2 3.4M-0.5 0l2.2-3.4M-0.5 0l2.2 3.4M2 0l2.2-3.4M2 0l2.2 3.4M4.5 0l2.2-3.4M4.5 0l2.2 3.4" fill="none" stroke="#9DB9B4" stroke-width="1" stroke-linecap="round"/></g><g id="wi-sf"><path d="M-4.6 -0L4.6 0M-2.3 -3.98L2.3 3.98M2.3 -3.98L-2.3 3.98" fill="none" stroke="#F3EDE1" stroke-width="1" stroke-linecap="round"/><circle r=".9" fill="#F3EDE1"/></g><g id="wi-pk"><path d="M-9 0L9 0M-8 0l2.2-3.4M-8 0l2.2 3.4M-5.5 0l2.2-3.4M-5.5 0l2.2 3.4M-3 0l2.2-3.4M-3 0l2.2 3.4M-0.5 0l2.2-3.4M-0.5 0l2.2 3.4M2 0l2.2-3.4M2 0l2.2 3.4M4.5 0l2.2-3.4M4.5 0l2.2 3.4" fill="none" stroke="#9DB9B4" stroke-width="1" stroke-linecap="round"/></g><g id="wi-sk"><path d="M-4.6 -0L4.6 0M-2.3 -3.98L2.3 3.98M2.3 -3.98L-2.3 3.98" fill="none" stroke="#DCE6EC" stroke-width="1" stroke-linecap="round"/><circle r=".9" fill="#DCE6EC"/></g><g id="wi-unit"><use href="#wi-pn" transform="rotate(0 100 100) translate(100 11) rotate(0) scale(1)"/><use href="#wi-sf" transform="rotate(15 100 100) translate(100 11) rotate(0) scale(0.95)"/><circle cx="100" cy="5" r="1" fill="#F3EDE1" transform="rotate(8 100 100)"/><circle cx="100" cy="17" r=".9" fill="#F3EDE1" transform="rotate(23 100 100)"/></g></defs></svg><svg data-m="stars" viewBox="0 0 256 300" aria-hidden="true"><g opacity=".8"><g transform="translate(28 142) rotate(-20) scale(1.5)"><use href="#wi-sf"/></g><g transform="translate(226 128) rotate(25) scale(1.27)"><use href="#wi-sf"/></g><g transform="translate(212 206) rotate(70) scale(1.5)"><use href="#wi-sf"/></g><g transform="translate(40 224) rotate(10) scale(1.2)"><use href="#wi-sf"/></g></g></svg></sc-if>
       <sc-if value="{{ isSpring }}"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><g id="sp-bl"><g fill="#F2C9CC" stroke="#C8B27A" stroke-width=".6"><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(0)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(72)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(144)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(216)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(288)"/></g><circle r="1.2" fill="#A8863F"/></g><g id="sp-bw"><g fill="#FBF1EF" stroke="#C8B27A" stroke-width=".6"><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(0)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(72)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(144)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(216)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(288)"/></g><circle r="1.2" fill="#A8863F"/></g><g id="sp-lf"><path d="M0-6C3.4-3 3.4 3 0 6C-3.4 3-3.4-3 0-6Z" fill="#7FA07A" stroke="#C8B27A" stroke-width=".6"/></g><g id="sp-lf2"><path d="M0-6C3.4-3 3.4 3 0 6C-3.4 3-3.4-3 0-6Z" fill="#93B08A" stroke="#C8B27A" stroke-width=".6"/></g><g id="sp-unit"><use href="#sp-bl" transform="rotate(0 100 100) translate(100 11) rotate(0) scale(1.15)"/><use href="#sp-lf" transform="rotate(10 100 100) translate(100 16) rotate(60) scale(0.85)"/><ellipse cx="100" cy="7" rx="1.8" ry="2.6" fill="#E8A5AE" stroke="#C8B27A" stroke-width=".5" transform="rotate(18 100 100)"/><use href="#sp-lf2" transform="rotate(25 100 100) translate(100 6) rotate(-50) scale(0.8)"/><use href="#sp-bw" transform="rotate(33 100 100) translate(100 11) rotate(20) scale(0.8)"/></g></defs></svg><svg data-m="stars" viewBox="0 0 256 300" aria-hidden="true"><g opacity=".8"><g transform="translate(28 142) rotate(-20) scale(1.5)"><ellipse rx="2.4" ry="3.6" fill="#F2C9CC" stroke="#C8B27A" stroke-width=".5"/></g><g transform="translate(226 128) rotate(25) scale(1.27)"><ellipse rx="2.4" ry="3.6" fill="#F2C9CC" stroke="#C8B27A" stroke-width=".5"/></g><g transform="translate(212 206) rotate(70) scale(1.5)"><ellipse rx="2.4" ry="3.6" fill="#F2C9CC" stroke="#C8B27A" stroke-width=".5"/></g><g transform="translate(40 224) rotate(10) scale(1.2)"><ellipse rx="2.4" ry="3.6" fill="#F2C9CC" stroke="#C8B27A" stroke-width=".5"/></g></g></svg></sc-if>
       <sc-if value="{{ isSummer }}"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><g id="su-lf1"><path d="M0-6C3.4-3 3.4 3 0 6C-3.4 3-3.4-3 0-6Z" fill="#5E7F4E" stroke="#C8B27A" stroke-width=".6"/></g><g id="su-lf2"><path d="M0-6C3.4-3 3.4 3 0 6C-3.4 3-3.4-3 0-6Z" fill="#6E8F5A" stroke="#C8B27A" stroke-width=".6"/></g><g id="su-lm"><path d="M-6.2 0C-6.2-5 4.6-5.4 6.4-1L8.2 0L6.4 1C4.6 5.4-6.2 5-6.2 0Z" fill="#E9C54A" stroke="#8A6C31" stroke-width=".7" stroke-linejoin="round"/><ellipse cx="-1.4" cy="-1.8" rx="2.4" ry="1" fill="#FFF6D2" opacity=".7"/></g><g id="su-bw"><g fill="#FBF1EF" stroke="#C8B27A" stroke-width=".6"><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(0)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(72)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(144)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(216)"/><ellipse cx="0" cy="-3.2" rx="2.5" ry="3.3" transform="rotate(288)"/></g><circle r="1.2" fill="#A8863F"/></g><g id="su-unit"><use href="#su-lf1" transform="rotate(-4 100 100) translate(100 8) rotate(64) scale(1.05)"/><use href="#su-lf2" transform="rotate(5 100 100) translate(100 15) rotate(-58) scale(1.05)"/><use href="#su-lm" transform="rotate(18 100 100) translate(100 11) rotate(0) scale(1.15)"/><use href="#su-bw" transform="rotate(30 100 100) translate(100 10.5) rotate(0) scale(0.7)"/></g></defs></svg><svg data-m="stars" viewBox="0 0 256 300" aria-hidden="true"><g opacity=".8"><g transform="translate(28 142) rotate(-20) scale(1.5)"><circle r="1.8" fill="#C8B27A"/><path d="M3.06 0L4.68 0M2.16 2.16L3.31 3.31M0 3.06L0 4.68M-2.16 2.16L-3.31 3.31M-3.06 0L-4.68 0M-2.16 -2.16L-3.31 -3.31M-0 -3.06L-0 -4.68M2.16 -2.16L3.31 -3.31" fill="none" stroke="#C8B27A" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(226 128) rotate(25) scale(1.27)"><circle r="1.8" fill="#C8B27A"/><path d="M3.06 0L4.68 0M2.16 2.16L3.31 3.31M0 3.06L0 4.68M-2.16 2.16L-3.31 3.31M-3.06 0L-4.68 0M-2.16 -2.16L-3.31 -3.31M-0 -3.06L-0 -4.68M2.16 -2.16L3.31 -3.31" fill="none" stroke="#C8B27A" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(212 206) rotate(70) scale(1.5)"><circle r="1.8" fill="#C8B27A"/><path d="M3.06 0L4.68 0M2.16 2.16L3.31 3.31M0 3.06L0 4.68M-2.16 2.16L-3.31 3.31M-3.06 0L-4.68 0M-2.16 -2.16L-3.31 -3.31M-0 -3.06L-0 -4.68M2.16 -2.16L3.31 -3.31" fill="none" stroke="#C8B27A" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(40 224) rotate(10) scale(1.2)"><circle r="1.8" fill="#C8B27A"/><path d="M3.06 0L4.68 0M2.16 2.16L3.31 3.31M0 3.06L0 4.68M-2.16 2.16L-3.31 3.31M-3.06 0L-4.68 0M-2.16 -2.16L-3.31 -3.31M-0 -3.06L-0 -4.68M2.16 -2.16L3.31 -3.31" fill="none" stroke="#C8B27A" stroke-width="1" stroke-linecap="round"/></g></g></svg></sc-if>
-      <div style="padding:0 24px;text-align:center">
-        <p style="margin:0;font-size:9.5px;letter-spacing:.4em;text-transform:uppercase;color:#C8B27A">Est. one reader</p>
+      <div data-m="sidetitle" style="padding:0 24px;text-align:center">
+        <p data-m="sideest" style="margin:0;font-size:9.5px;letter-spacing:.4em;text-transform:uppercase;color:#C8B27A">Est. one reader</p>
         <h1 data-m="sidemark" style="font-family:'Cormorant Garamond',Garamond,serif;font-weight:300;font-size:40px;line-height:1;letter-spacing:.14em;text-transform:uppercase;margin:12px 0 0">The Shelf</h1>
-        <p style="margin:10px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:17px;color:#C8B27A">No. {{ issueNo }} · {{ monthShort }}</p>
+        <p data-m="sideissue" style="margin:10px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:17px;color:#C8B27A">No. {{ issueNo }}<span data-m="sidemonth"> · {{ monthShort }}</span></p>
       </div>
 
       <div data-m="sidering" style="position:relative;flex:0 0 150px;width:150px;height:150px;margin:0 auto">
@@ -520,7 +547,7 @@
 
       <img data-m="shop-art" src="assets/shop-warm.png" width="180" height="152" alt="" aria-hidden="true" />
 
-      <div style="margin-top:auto;padding:0 24px">
+      <div data-m="sidecounts" style="margin-top:auto;padding:0 24px">
         <div style="height:1px;background:#3F6153"></div>
         <p style="margin:14px 0 0;font-size:10px;line-height:1.8;letter-spacing:.1em;color:#BFD3C6">{{ counts }}</p>
       </div>
@@ -529,7 +556,7 @@
 
   <!-- THS-39 (Home part 1): the phone's section bar — the same five sections
        and the same handlers as the sidebar nav, fixed at the bottom so Home's
-       content shows first. Hidden above 880px, where the sidebar nav stands. -->
+       content shows first. Hidden above 1032px, where the sidebar nav stands. -->
   <nav data-m="bottomnav" aria-label="Sections">
     <button type="button" onClick="{{ goHome }}" aria-current="{{ isHome }}">Home</button>
     <button type="button" onClick="{{ goShelf }}" aria-current="{{ isShelf }}">My Shelf <span class="n">{{ wantCount }}</span></button>
@@ -1320,7 +1347,7 @@
     </sc-if>
     <footer style="margin-top:56px;padding-top:20px;border-top:1px solid #A8863F">
       <p style="margin:0;font-size:11px;letter-spacing:.12em;line-height:1.9;color:#635846;max-width:76ch">Filtered on — {{ criteria }}</p>
-      <p style="margin:12px 0 0;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#635846">The Shelf · {{ monthShort }}</p>
+      <p style="margin:12px 0 0;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#635846">The Shelf · {{ monthShort }}<span data-m="footcounts"> · Est. one reader · {{ counts }}</span></p>
     </footer>
   </main>
 </div>
@@ -3322,6 +3349,10 @@ function seasonBooks(states,ts,win){
   return n;
 }
 
+// The upright iPad, from the iPad mini (744) to the 13-inch iPad (1024): the
+// phone's shell, with five books a Finished Brews shelf. The CSS uses the same
+// numbers (744 and 1032).
+const TABLET='(min-width:744px) and (max-width:1032px)';
 const DEFAULT_SEASON_GOAL=6;   // the accepted Home plan's number, until the book brew has one
 /* the book brew's own season goal, as the server answers it: a whole number
    from 1 to 365, or null when the survey skipped it */
@@ -3371,8 +3402,9 @@ class Component extends DCLogic {
     syn:{}, arc:'read', arcOpen:'', arcGone:'', sync:'?',
     rowOpen:'', volSel:'', volSelOf:'', lastMark:null, issueDone:null,
     added:[], addOpen:false, addQ:'', addMsg:'', addResults:[],
-    mobile:(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia('(max-width:880px)').matches:false,
-    wide:(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia('(min-width:1100px)').matches:false };
+    mobile:(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia('(max-width:1032px)').matches:false,
+    wide:(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia('(min-width:1100px)').matches:false,
+    tablet:(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia(TABLET).matches:false };
 
   /* ---- one identity per book ------------------------------------------
      Every book carries the pipeline's canonical id — a month's pick and a
@@ -3980,15 +4012,18 @@ class Component extends DCLogic {
     return '';
   }
   componentDidMount(){
-    // the shell collapses below 880px (CSS); the flag tracks it for views that
-    // need matchMedia-driven slices (later tickets) and phone copy variants
+    // the shell collapses at 1032px and below (CSS), the phone and the upright
+    // iPad; the flag tracks it for views that need matchMedia-driven slices
     if(typeof window!=='undefined'&&window.matchMedia){
-      this._mq=window.matchMedia('(max-width:880px)');
+      this._mq=window.matchMedia('(max-width:1032px)');
       this._mqListener=()=>this.setState({mobile:this._mq.matches});
       this._mq.addEventListener('change',this._mqListener);
       this._wq=window.matchMedia('(min-width:1100px)');
       this._wqListener=()=>this.setState({wide:this._wq.matches});
       this._wq.addEventListener('change',this._wqListener);
+      this._tq=window.matchMedia(TABLET);
+      this._tqListener=()=>this.setState({tablet:this._tq.matches});
+      this._tq.addEventListener('change',this._tqListener);
     }
     /* #57: remember where the last tap/click landed so the confetti bursts
        from there (a plain global, not state — no re-render) */
@@ -4074,7 +4109,7 @@ class Component extends DCLogic {
     if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
       if(!document.hidden){this.flushOutbox(); this.pull(); this._goalStamps();}});
   }
-  componentWillUnmount(){ if(this._imp&&typeof window!=='undefined')window.removeEventListener('shelf:imported',this._imp); if(this._goal&&typeof window!=='undefined')window.removeEventListener('shelf:interests',this._goal); clearTimeout(this._goalRetry); clearTimeout(this._seasonRetry); clearInterval(this._t); clearInterval(this._s); clearTimeout(this._m); if(this._mq&&this._mqListener)this._mq.removeEventListener('change',this._mqListener); if(this._wq&&this._wqListener)this._wq.removeEventListener('change',this._wqListener); }
+  componentWillUnmount(){ if(this._imp&&typeof window!=='undefined')window.removeEventListener('shelf:imported',this._imp); if(this._goal&&typeof window!=='undefined')window.removeEventListener('shelf:interests',this._goal); clearTimeout(this._goalRetry); clearTimeout(this._seasonRetry); clearInterval(this._t); clearInterval(this._s); clearTimeout(this._m); if(this._mq&&this._mqListener)this._mq.removeEventListener('change',this._mqListener); if(this._wq&&this._wqListener)this._wq.removeEventListener('change',this._wqListener); if(this._tq)this._tq.removeEventListener('change',this._tqListener); }
 
   nav(on) {
     return { display:'flex', alignItems:'center', gap:'10px', width:'100%', padding:'13px 18px',
@@ -4540,7 +4575,7 @@ class Component extends DCLogic {
        the season she marked it in; the books she sent back stand in the
        returns cart. One identity per book: a re-recommendation counts once. */
     const arcFilter=(this.state.arc==='loved'||this.state.arc==='nfm')?this.state.arc:'read';
-    const arcPer=this.state.wide?6:3;
+    const arcPer=this.state.wide?6:this.state.tablet?5:3;
     const pickBy={}; picks.forEach(b=>{ if(!pickBy[b.id])pickBy[b.id]=b; });
     const interestOf=(id)=>{ const l=pickBy[id]&&pickBy[id].lane; return l?l.charAt(0).toUpperCase()+l.slice(1):''; };
     const seenA={};
@@ -4624,7 +4659,7 @@ class Component extends DCLogic {
     const arcCase=(plate,entries,line)=>{
       const rows=[], seed0=plate.length*7;
       for(let i=0;i<entries.length;i+=arcPer){
-        const bs=entries.slice(i,i+arcPer), ri=rows.length, side=this.state.wide?6:2, slot=this.state.wide?9:10;
+        const bs=entries.slice(i,i+arcPer), ri=rows.length, side=this.state.wide?6:this.state.tablet?3:2, slot=this.state.wide?9:10;
         rows.push({books:bs.map(arcItem),
           left:spines(side,seed0+ri*13,-1),
           right:spines(side+(arcPer-bs.length)*slot+3,seed0+ri*13+5,ri%2?4:2)});

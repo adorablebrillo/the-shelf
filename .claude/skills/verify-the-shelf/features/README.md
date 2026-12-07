@@ -9,4 +9,4 @@ One file per user-facing feature, from the reader's point of view. When a task c
 - [first-visit.md](first-visit.md) — the walk-in a new install gets: doorway, counter, her order (the survey), the tasting flight, the first issue.
 - [settings.md](settings.md) — the settings page: shelf key and curate-now status, watched authors, the Goodreads import.
 
-All are reached from the section bar (sidebar above 880 px, bottom bar below). The server's JSON API backs marks, reading flags, reading days and kept stamps (`/api/state`), added books (`/api/books`) and the import.
+All are reached from the section bar (sidebar above 1032 px, bottom bar at 1032 px and below: the phone and the upright iPad). The server's JSON API backs marks, reading flags, reading days and kept stamps (`/api/state`), added books (`/api/books`) and the import.

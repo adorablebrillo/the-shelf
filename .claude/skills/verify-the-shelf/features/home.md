@@ -2,9 +2,9 @@
 
 ## Sub-features
 
-- Decorative reader artwork sits in the reading corner. The desktop sidebar shows a bookshop only above 880 px wide and 860 px high.
+- Decorative reader artwork sits in the reading corner. The desktop sidebar shows a bookshop only above 1032 px wide and 860 px high.
 - The reading-now card at the top: every book she is reading now, one row each, newest first, the eyebrow reading `Reading now · N books` when there is more than one (a pick, a series volume, or an added book — the one place an added book shows on Home, never as a pick), each row with its own one-tap **I read today** and **finished it**; when nothing is in progress, **choose your next book** with start buttons from My Shelf.
-- Layout: Home is measured by its own width. At 720 px and up, reading now sits beside the season panel, the picks run in two columns and the book brew, anticipation and series at a glance share one row; below that, one column. Pick cards keep a small cover at the left and the four choices in one row, down to 360 px.
+- Layout: Home is measured by its own width. At 640 px and up (the upright iPad mini's Home is 648 px), reading now sits beside the season panel, the picks run in two columns and the book brew, anticipation and series at a glance share one row; below that, one column. Pick cards keep a small cover at the left and the four choices in one row, down to 360 px.
 - The season panel beside it: the goal ring (the books she marked *read* or *loved* inside the season's own days, against her goal — the book brew's `season_goal`, read live from `GET /api/interests` so a saved answer counts with no new run; 6 while there is none), this season's week Monday to Sunday with every day she read lit, and the streak line (weeks of the season holding a reading day, one rest week kept). On a phone the panel keeps to ring, count and streak: the days-left line, the week cells and the season's own name are the wider screen's detail.
 - The receipt inside the season panel: one line per book finished this season (read or loved, dated inside the season), oldest first, with its date, a loved heart and the verdict row, then `Total N of G`. The lines always add up to the ring. On a phone it folds behind **see the receipt**.
 - When the survey skipped the goal (surveyed, `season_goal` null), Home asks **How many books this season?** with − / + and **set my goal** — inside the season panel on a wider screen, under the issue line on a phone (≤700 px), so the first screen keeps the reading-now card and the issue line. The answer goes to `POST /api/interests/season-goal`, which sets only that field. While the question is open the panel's head reads `N books this season` and claims no goal reached.
@@ -19,7 +19,7 @@
 
 ## How to get to it (user POV)
 
-Open the served page — Home is the landing section. On a phone or an upright iPad (≤880 px) the sections sit in a fixed bar at the bottom of the screen, each label on one line, clear of the home indicator; the sidebar keeps its compact masthead, below the status bar.
+Open the served page — Home is the landing section. On a phone or an upright iPad (≤1032 px) the sections sit in a fixed bar at the bottom of the screen, each label on one line, clear of the home indicator; the sidebar becomes a masthead of one slim line (THE SHELF, the issue and the season drink, about 60 px), below the status bar, and "Est. one reader" and the counts move to the page's footer. The reading-now card keeps its own height beside a taller season panel.
 
 ## Driving it with chrome-devtools-axi
 

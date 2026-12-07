@@ -135,7 +135,7 @@ with sync_playwright() as p:
             page.route('**/api/state', lambda route: route.fulfill(body=state, content_type='application/json'))
             page.reload(wait_until='networkidle')
             tag = f'{width}x{height}'
-            wide = width > 880
+            wide = width > 1032
             assert page.evaluate("() => matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches"), \
                 f'{tag}: the browser does not report a touch screen'
             results = []
