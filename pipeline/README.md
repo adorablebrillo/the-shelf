@@ -15,6 +15,8 @@ pipeline/
 ├── releases.py        # Goodreads new releases (and a best-ever interest's shelf) per interest: Apple record first, the book's Goodreads page otherwise — best-effort, never breaks the run
 ├── reference.py       # Goodreads monthly release reference — best-effort, never breaks the run (#47)
 ├── filter.py          # hard rules + your shelf's verdicts (read/not-for-me never return)
+├── screens.py         # the never-list and romance screens, shared by filter.py and flight.py
+├── flight.py          # the first visit's tasting flight: shares, what may be poured, dial suggestions
 ├── curate.py          # OpenRouter call(s) → curated month JSON, split across her interests by dial (the book brew)
 ├── build.py           # month JSON → dist/index.html (design/app.html + manifest.webmanifest + assets/app-icon-*.png; blank installs get a valid empty-state page)
 ├── interests.py       # the book brew: interests.json (the volume file the run reads, made from lane_terms on a blank install), the dial split, the catalog terms, the baby's stages
@@ -33,6 +35,7 @@ pipeline/
 ├── test_reference.py  # the Goodreads reference: parsers (real fixtures), matchers, failure paths, the fetch's redirect cookies
 ├── testdata/          # saved real pages for the Goodreads parsers (the month list, a book page, the classic and the Next.js search pages) and Apple Books answers
 ├── test_filter.py     # the pairing screen's tests
+├── test_flight.py     # the tasting flight: shares, pourable books (on a real Apple Books reading), one-step dial suggestions
 ├── test_marked_series.py # a read, loved or reading-now pick tracks its series: marks, fallback, guarantee, author lane, Series page, curate's series copy
 ├── test_watches.py    # author watches: page series extraction + the radar merge
 ├── test_pick.py       # pick_book survives model field drift (string spice/mmc)

@@ -392,9 +392,21 @@ class H(BaseHTTPRequestHandler):
             self._json({'books': load_added()['books']})
         elif u.path == '/api/interests':
             try:
-                self._json(interests_payload(load_interests()))
+                out = interests_payload(load_interests())
             except ValueError as e:
-                self._json({'error': str(e)[:160]}, 500)
+                return self._json({'error': str(e)[:160]}, 500)
+            # the first visit greets a new install only: a shelf that already
+            # holds books keeps the survey alone
+            out['first_visit'] = out['need_survey'] and not shelf_ids()
+            self._json(out)
+        elif u.path == '/api/flight':
+            try:
+                self._json(flight_books())
+            except ValueError as e:
+                self._json({'error': str(e)[:160], 'books': [], 'short': []}, 500)
+            except Exception as e:
+                log('tasting flight failed: %s' % str(e)[:80])
+                self._json({'error': 'Apple Books did not answer — try again', 'books': [], 'short': []}, 502)
         elif u.path == '/api/status':
             s = load_settings()
             self._json({'key_set': bool(s.get('api_key')), 'model': s.get('model'),
@@ -507,6 +519,25 @@ class H(BaseHTTPRequestHandler):
             if err:
                 return self._json({'error': err}, 400)
             log('season goal saved: %d book(s)' % doc['season_goal'])
+            self._json({'ok': True, **interests_payload(doc)})
+        elif u.path == '/api/flight/pour':
+            try:
+                self._json({'ok': True, 'suggest': _pipeline_import('flight').lean(
+                    load_interests(), body.get('marks') if isinstance(body.get('marks'), list) else [])})
+            except ValueError as e:
+                self._json({'error': str(e)[:160]}, 500)
+            except Exception as e:
+                log('tasting flight: could not read the marks (%s)' % str(e)[:80])
+                self._json({'error': 'the shelf server could not read those marks'}, 500)
+        elif u.path == '/api/interests/dial':
+            try:
+                doc, err = interests_set_dial(body)
+            except Exception as e:
+                log('interests: could not save a dial (%s)' % str(e)[:80])
+                return self._json({'error': 'the shelf server could not save that dial'}, 500)
+            if err:
+                return self._json({'error': err}, 400)
+            log('dial saved from the tasting flight: %s' % str(body.get('id'))[:60])
             self._json({'ok': True, **interests_payload(doc)})
         elif u.path == '/api/interests':
             try:
@@ -1272,6 +1303,73 @@ def interests_set_season_goal(body):
         doc['season_goal'] = n
         save_interests(doc)
     return doc, None
+
+
+def interests_set_dial(body):
+    """The tasting flight's accepted suggestion: turn one interest's dial one
+    step from the dial the suggestion was made from (from), never below the
+    flight's lowest, and keep every other field of the file as it is. A dial
+    she changed elsewhere since is hers: the suggestion is refused, not
+    applied over it. Returns (doc, error)."""
+    fl = _pipeline_import('flight')
+    body = body if isinstance(body, dict) else {}
+    iid, dial, frm = body.get('id'), body.get('dial'), body.get('from')
+    if not isinstance(iid, str) or not iid:
+        return None, 'Name the interest to turn.'
+    if dial not in DIALS or frm not in DIALS:
+        return None, 'A dial is off, curious, into it or obsessed.'
+    lo = DIALS.index(fl.LOWEST_SUGGESTED)
+    if abs(DIALS.index(dial) - DIALS.index(frm)) != 1 or DIALS.index(dial) < lo:
+        return None, 'A suggestion turns a dial one step, never off.'
+    with interests_locked():
+        doc = load_interests()
+        hit = [i for i in doc.get('interests') or [] if isinstance(i, dict) and i.get('id') == iid]
+        if not hit:
+            return None, 'That interest is not in the book brew.'
+        if _interests().dial(hit[0]) != frm:
+            return None, 'That dial changed since the suggestion — it stays as you set it.'
+        hit[0]['dial'] = dial
+        save_interests(doc)
+    return doc, None
+
+
+def shelf_ids():
+    """Every book on her shelf: the ones she marked and the ones she added."""
+    ids = {k for k, v in (load_state().get('states') or {}).items()
+           if isinstance(v, dict) and v.get('s')}
+    ids.update(b.get('id') for b in load_added()['books'] if b.get('id'))
+    return ids
+
+
+def _apple_search(q, get_text, limit=50):
+    """Apple Books' raw ebook results for one query."""
+    url = 'https://itunes.apple.com/search?' + urlencode(
+        {'term': q, 'media': 'ebook', 'entity': 'ebook', 'limit': limit, 'country': apple_country()})
+    return (json.loads(get_text(url)) or {}).get('results') or []
+
+
+def flight_books(get_text=_get_text):
+    """The first visit's tasting flight (pipeline/flight.py owns its rules):
+    each turned-up interest's first searches on Apple Books, poured from.
+    A failed search leaves that interest short; every search failing raises."""
+    fl = _pipeline_import('flight')
+    doc = load_interests()
+    plan = fl.shares(doc)
+    jobs = [(i.get('id') or '', q) for i, _ in plan for q in fl.queries(i)]
+    results, failed = {}, 0
+    with ThreadPoolExecutor(4) as pool:
+        futs = [(iid, pool.submit(_apple_search, q, get_text)) for iid, q in jobs]
+        for iid, f in futs:
+            try:
+                results.setdefault(iid, []).extend(f.result())
+            except Exception as e:
+                failed += 1
+                log('tasting flight: a search failed (%s)' % str(e)[:80])
+    if jobs and failed == len(jobs):
+        raise RuntimeError('every Apple Books search failed')
+    out = fl.pour(doc, results, shelf_ids())
+    log('tasting flight: %d book(s) poured%s' % (len(out['books']), ', %d interest(s) short' % len(out['short']) if out['short'] else ''))
+    return out
 
 
 def interests_from_body(body):

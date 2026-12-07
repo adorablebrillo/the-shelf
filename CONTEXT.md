@@ -110,8 +110,16 @@ The name of the interests list, shown as **The book brew** unless the reader typ
 _Avoid_: Book-a-meter (the old name), meter, counter
 
 **Survey**:
-The five-step setup that fills the book brew: the shelves, the dials, the never list, what she reads now, and the mix with the season goal. It shows while the interests file carries no surveyed day — on a new install, and once on a shelf that already has interests, which come in ticked. Its answers are the interests file the run reads; saving it starts a curate-now run at once (new picks right away), or says what is missing — no OpenRouter key yet, or a run already going; the book brew tab changes the same file later and starts none. The last step asks the season goal, and skipping it is allowed; Home then asks it in the season panel.
+The five-step setup that fills the book brew: the shelves, the dials, the never list, what she reads now, and the mix with the season goal. It shows while the interests file carries no surveyed day — on a new install as the third stop of **the first visit**, and once, alone, on a shelf that already has books, whose interests come in ticked. Its answers are the interests file the run reads; saving it starts a curate-now run at once (new picks right away), or says what is missing — no OpenRouter key yet, or a run already going; the book brew tab changes the same file later and starts none. The last step asks the season goal, and skipping it is allowed; Home then asks it in the season panel.
 _Avoid_: onboarding quiz, interest wizard
+
+**The first visit**:
+The walk-in a new install gets instead of the survey alone: the survey is owed and the shelf holds no marked or added book. Five stops, each with a plain skip: the doorway (the shop front, then "Step inside" walks through the door and the inside drawing inks in; under reduced motion it cuts), the counter (her Goodreads export file, books added by hand through the same search as **+ add a book**, or nothing), her order (the survey, which here saves without starting a run), the **tasting flight**, and the first issue (her OpenRouter key if none is saved, then curate now). Skipping at the doorway or the counter still opens the owed survey. Settings › The book brew can open it again with **Visit the doorway again**; it then saves nothing new unless she does. A shelf that already has books keeps the survey alone.
+_Avoid_: onboarding, tour, wizard
+
+**Tasting flight**:
+The first visit's short pour of 9 well-loved books from the interests she turned up, shared evenly over the interests that are on (the strongest dials take the rest). A flight book is rated 4.0 or more by 100 readers or more on Apple Books, is not on her shelf, and passes the never list and, for a romance interest, the romance rules. Her marks on it are ordinary verdicts, and the first mark makes the book an **added book**; "not sure" leaves no mark. Pouring her marks may suggest turning one dial up or down one step for an interest her marks lean on (never below curious); a dial changes only when she accepts.
+_Avoid_: sampler, quiz books
 
 **Reading corner**:
 The panel at the top of Home that shows the season's quote of the day.
@@ -155,6 +163,6 @@ Authors whose new releases every run looks for.
 
 **Settings is a page, not a sheet.** The old modal (veil, dialog, focus trap, Escape-to-close) is retired; the nav's Settings button renders the page. The same controls, endpoints and tab machinery as the shipped sheet — a page script binds them when the view enters and stops the status poll when it leaves.
 
-**Tabs**: Shelf (key · model · save · curate now · status), The book brew (the interests: one dial and a mode per interest, its reading list with **+ add a book**, the never list, picks per issue — every change saves to interests.json at once, and a book added for an interest is an added book marked reading now), Authors (watched list with interests, add + remove, the empty state) and Import (the Goodreads export file, its preview with series ticks, import). Roving tabindex + arrow keys, as the sheet had.
+**Tabs**: Shelf (key · model · save · curate now · status), The book brew (the interests: one dial and a mode per interest, its reading list with **+ add a book**, the never list, picks per issue — every change saves to interests.json at once, and a book added for an interest is an added book marked reading now; **Retake the survey** and **Visit the doorway again** open the survey or the first visit on purpose), Authors (watched list with interests, add + remove, the empty state) and Import (the Goodreads export file, its preview with series ticks, import). Roving tabindex + arrow keys, as the sheet had.
 
 **Panels use inline `display`, not the `hidden` attribute** — the design runtime drops `hidden` during render, so `display:none` is the only reliable hide inside the dc root.
