@@ -104,7 +104,7 @@ CATALOG = (
     {'id': 'baby', 'label': 'Baby development', 'kind': 'topic',
      'terms': ['baby development', 'infant development', 'newborn sleep']},
     {'id': 'parenting', 'label': 'Parenting', 'kind': 'topic', 'gr_slug': 'parenting',
-     'terms': ['parenting books', 'raising a baby', 'toddler parenting']},
+     'terms': ['parenting books', 'raising a baby', 'toddler parenting', 'attachment parenting']},
     {'id': 'memoir', 'label': 'Memoir', 'kind': 'topic', 'gr_slug': 'memoir',
      'terms': ['memoir', 'memoir books', 'memoir stories']},
     {'id': 'health', 'label': 'Health & wellbeing', 'kind': 'topic', 'gr_slug': 'health',

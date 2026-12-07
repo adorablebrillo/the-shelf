@@ -12,7 +12,7 @@ pipeline/
 ├── config.json        # model, rules, deploy target
 ├── taste-prompt.md    # the curator brain — the reader's profile + rules (repo ships a generic default; a deployed shelf keeps its own in /config)
 ├── fetch.py           # Apple Books search (her interests' words + author lane), publisher/language/series per book
-├── releases.py        # Goodreads new releases per interest: Apple record first, the book's Goodreads page otherwise — best-effort, never breaks the run
+├── releases.py        # Goodreads new releases (and a best-ever interest's shelf) per interest: Apple record first, the book's Goodreads page otherwise — best-effort, never breaks the run
 ├── reference.py       # Goodreads monthly release reference — best-effort, never breaks the run (#47)
 ├── filter.py          # hard rules + your shelf's verdicts (read/not-for-me never return)
 ├── curate.py          # OpenRouter call(s) → curated month JSON, split across her interests by dial (the book brew)
@@ -29,7 +29,7 @@ pipeline/
 ├── test_interests.py  # the book brew: defaults, the dial split, scoped rules, best-ever, the per-interest report, the baby's stages
 ├── test_shelf.py      # your-shelf exclusion tests
 ├── test_verdicts.py   # her_verdicts: the lookup, the capped lists, the `because` rule
-├── test_releases.py   # the release lists: the genre-page parser (a real page), the Apple-first rule, the page cache and cap, the bot check, the kept slug
+├── test_releases.py   # the release lists: the genre-page parser (a real page), a best-ever interest's shelf, the Apple-first rule, the page cache and cap, the bot check, the kept slug
 ├── test_reference.py  # the Goodreads reference: parsers (real fixtures), matchers, failure paths, the fetch's redirect cookies
 ├── testdata/          # saved real pages for the Goodreads parsers (the month list, a book page, the classic and the Next.js search pages) and Apple Books answers
 ├── test_filter.py     # the pairing screen's tests
@@ -108,18 +108,23 @@ container image to GHCR on every push to `main`; the Unraid template pulls it.
 Every run is auditable: candidates, filtered set, and the curated month are all
 saved as JSON in `data/`.
 
-## The Goodreads new releases (releases.py)
+## The Goodreads lists (releases.py)
 
-Runs right after fetch. For each interest whose dial is on (an interest whose mode is
-*best ever* is skipped; *new* and *both* are read), it reads that interest's Goodreads genre list once
-(`goodreads.com/genres/new_releases/<slug>`), drops the books the shelf already
+Runs right after fetch. For each interest whose dial is on, it reads that
+interest's Goodreads lists once each: mode *new* reads the genre's new-release
+list (`goodreads.com/genres/new_releases/<slug>`), *best ever* reads the genre's
+shelf (`goodreads.com/shelf/show/<slug>`: its 50 most-shelved books; later
+pages need a sign-in), and *both* reads the two. The shelf is there because
+Apple's keyword search with generic words ("parenting books") returns almost
+none of a genre's well-known titles. It drops the books the shelf already
 saw, and looks up the rest — at most `releases_entry_cap` (80) per run, the
 interests taking turns. A book is looked up on Apple Books first; with no Apple
 record it is read from its own Goodreads page (publisher, date, ratings, cover)
 and tagged `pub_source: goodreads-page`, so the filter's rule for books from
 small publishers — 4.0 or more from 100 readers — applies unchanged. A find is
 appended to the month's candidates, lane = the interest, `found_by:
-goodreads-genre:<slug>`.
+goodreads-genre:<slug>` (or `goodreads-shelf:<slug>`). A shelf book can be of
+any date: the filter's best-ever rule (rated 4.0 or more) decides.
 
 A catalog interest has a fixed genre (`gr_slug` in `interests.py`); a typed
 interest asks the curator for up to 3 and keeps the first one whose list shows
