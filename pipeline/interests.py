@@ -349,8 +349,8 @@ def birth_unused(i):
     """Why this interest's birth month and year cannot do anything, or ''
     when it can. A value that does not read as a month and year is a typo,
     and a story interest never curates for an age: both would otherwise be
-    silent, and the reader sets the birth by hand until the book brew tab
-    ships. A birth still to come and a child past 36 months are not faults."""
+    silent, and a birth typed by hand into the file can carry either. A birth
+    still to come and a child past 36 months are not faults."""
     v = str(i.get('birth') or '').strip()
     if not v:
         return ''

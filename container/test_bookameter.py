@@ -166,3 +166,76 @@ class SaveTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FollowBabysAgeTests(unittest.TestCase):
+    """The accepted book brew plan (THS-37, question 3 and piece 4): the
+    reader can follow her baby's age, and the file keeps only the birth
+    month and year. The book brew tab sets, changes and clears it; a save
+    that does not name the birth keeps it."""
+
+    def setUp(self):
+        _clear()
+        doc = server.load_interests()
+        doc['interests'].append({'id': 'baby', 'label': 'Baby development', 'kind': 'topic',
+                                 'dial': 'into it', 'mode': 'both'})
+        server.save_interests(doc)
+
+    def _tab_save(self, **baby):
+        """What the tab posts: the payload it read, with the baby card's
+        fields changed."""
+        body = server.interests_payload(server.load_interests())
+        for i in body['interests']:
+            if i['id'] == 'baby':
+                i.update(baby)
+        server.interests_save(body)
+        return [i for i in json.loads(open(server.INTERESTS).read())['interests']
+                if i['id'] == 'baby'][0]
+
+    def test_the_tab_sets_the_birth_month_and_year(self):
+        self.assertEqual(self._tab_save(birth='2026-05').get('birth'), '2026-05')
+
+    def test_a_save_without_the_birth_keeps_it(self):
+        self._tab_save(birth='2026-05')
+        body = server.interests_payload(server.load_interests())
+        for i in body['interests']:
+            i.pop('birth', None)
+            if i['id'] == 'baby':
+                i['dial'] = 'obsessed'
+        server.interests_save(body)
+        baby = [i for i in server.load_interests()['interests'] if i['id'] == 'baby'][0]
+        self.assertEqual((baby['dial'], baby.get('birth')), ('obsessed', '2026-05'))
+
+    def test_turning_the_switch_off_clears_the_birth(self):
+        self._tab_save(birth='2026-05')
+        self.assertNotIn('birth', self._tab_save(birth=''))
+
+    def test_a_value_that_is_not_a_month_and_year_keeps_the_old_one(self):
+        self._tab_save(birth='2026-05')
+        for bad in ('2026-13', '2026-05-14', 'May 2026', 7):
+            self.assertEqual(self._tab_save(birth=bad).get('birth'), '2026-05', bad)
+
+    def test_a_story_interest_takes_no_birth(self):
+        body = server.interests_payload(server.load_interests())
+        body['interests'][0]['birth'] = '2026-05'
+        server.interests_save(body)
+        self.assertNotIn('birth', server.load_interests()['interests'][0])
+
+    def test_the_payload_names_the_age_and_stage(self):
+        """A baby born in May 2026 is 4 months old in September 2026: the
+        plan's 4-6 months stage."""
+        self._tab_save(birth='2026-05')
+        import interests as m
+        real = m.date
+        class Sept(real):
+            @classmethod
+            def today(cls):
+                return real(2026, 9, 20)
+        m.date = Sept
+        try:
+            baby = [i for i in server.interests_payload(server.load_interests())['interests']
+                    if i['id'] == 'baby'][0]
+        finally:
+            m.date = real
+        self.assertEqual((baby['birth'], baby['months_old'], baby['stage']['name']),
+                         ('2026-05', 4, '4–6 months'))

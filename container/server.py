@@ -1113,6 +1113,11 @@ def interests_payload(doc):
                      'romance': m.romance(i),
                      'reading': [{'title': r.get('title') or '', 'author': r.get('author') or ''}
                                  for r in (i.get('reading') or []) if isinstance(r, dict)]})
+        b = m.birth(i)
+        if b:
+            ints[-1]['birth'] = '%04d-%02d' % b
+            ints[-1]['months_old'] = m.months_old(i)
+            ints[-1]['stage'] = m.stage(i)
     return {'v': 1,
             'name': m.display_name(doc.get('name')),
             'picks': int(doc.get('picks') or 12),
@@ -1221,7 +1226,8 @@ def season_checked(kept, incoming, goal, states=None, tz=None, tz_name=None):
 def interests_save(body):
     """The reader's answers, written to the volume over the latest file: only
     the fields the page sends change. An interest keeps what the page does not
-    send for it (a topic's birth, the run's search words); the season goal
+    send for it (a topic's birth, the run's search words) — a birth sent
+    empty is cleared; the season goal
     changes only when the body names it (the survey does, the book brew tab
     does not); the survey stamps the day it was answered and another writer
     leaves the old date alone. Returns the saved doc."""
@@ -1233,6 +1239,10 @@ def interests_save(body):
         for i in ans['interests']:
             for k, v in (old.get(i['id']) or {}).items():
                 i.setdefault(k, v)
+            # a birth sent empty is the switch turned off: it must not fall
+            # back to the old file's month and year
+            if i.get('birth') is None:
+                i.pop('birth', None)
         doc = dict(cur)
         doc.update({'v': 1, 'name': ans['name'], 'picks': ans['picks'], 'never': ans['never'],
                     'interests': ans['interests']})
@@ -1310,6 +1320,17 @@ def interests_from_body(body):
         ints.append({'id': iid, 'label': label, 'kind': kind, 'dial': dial, 'mode': mode,
                      'romance': m.romance({'id': iid, 'label': label}),
                      'reading': reading})
+        # birth: absent keeps the file's own; empty clears it; "YYYY-MM" on a
+        # topic sets it. Anything else is not a month and year and is left
+        # out, so a bad value cannot erase a good one.
+        if kind == 'topic' and 'birth' in i:
+            raw = i.get('birth')
+            if raw in (None, ''):
+                ints[-1]['birth'] = None
+            else:
+                b = m.birth({'birth': raw}) if re.match(r'^\d{4}-\d{2}$', str(raw)) else None
+                if b:
+                    ints[-1]['birth'] = '%04d-%02d' % b
     return {'name': name, 'picks': picks, 'never': never,
             'season_goal': season, 'interests': ints}
 
