@@ -52,7 +52,7 @@ Use Chrome through `npx -y chrome-devtools-axi` (resize is not supported; use em
 ```
 npx -y chrome-devtools-axi open http://127.0.0.1:8811
 npx -y chrome-devtools-axi emulate --viewport "390x844x1,mobile,touch"    # iPhone
-npx -y chrome-devtools-axi emulate --viewport "820x1180x1,mobile,touch"   # iPad upright
+npx -y chrome-devtools-axi emulate --viewport "820x1180x1,mobile,touch"   # iPad upright (744 to 1032 get the iPad layout)
 npx -y chrome-devtools-axi emulate --viewport "1180x820x1,mobile,touch"   # iPad sideways
 npx -y chrome-devtools-axi emulate --viewport 1280x900x1                  # desktop (mouse)
 npx -y chrome-devtools-axi snapshot                            # outline with uid= refs
@@ -75,7 +75,7 @@ Book ids are the pipeline's canonical `book_key(title, author)`: lowercased alph
 - The repo's own convention: finished PRs commit selected, downscaled captures under `docs/evidence/` and reference them from the PR body by raw commit-SHA URL (this machine's gh has no `--attach`).
 - Privacy: captures must show made-up books only — never the reader's real shelf, real names or real covers. The offline build ships no cover art (honest striped placeholders), which keeps captures UI-only.
 - Capture the action and the result, not only the end state: e.g. the issue line before and after a verdict, and `reader-state.json` beside what the page shows.
-- Geometry checks (fold fit, the 44px control floor, bar clearance) are `eval` measurements of `getBoundingClientRect`; save the outputs as transcripts. `python3 tests/touch_fit.py <url>` checks the 44px floor on every view at all three touch sizes, the hover looks, the one-line bottom bar and the side panel's fit.
+- Geometry checks (fold fit, the 44px control floor, bar clearance) are `eval` measurements of `getBoundingClientRect`; save the outputs as transcripts. `python3 tests/touch_fit.py <url>` checks the 44px floor on every view at all three touch sizes, the hover looks, the one-line bottom bar and the side panel's fit. `python3 tests/ipad_layout.py <url>` checks the upright iPad layout (744, 820 and 1024: bottom bar, two Home columns, 5 books a shelf, no stretched card, the first visit's scenes) and the slim masthead on the phone and the iPad.
 - Safe areas: the viewport carries `viewport-fit=cover`, so on a real iPhone or iPad the masthead, the bottom bar and the book card pad themselves by `env(safe-area-inset-*)`. Chrome's emulation reports every inset as 0, so only a real device shows that padding.
 
 ## Cleanup

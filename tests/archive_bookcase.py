@@ -4,7 +4,8 @@
 Intent — the captain's approved Archive design: a count line and three filters
 (Read & loved, Loved only, Not for me); one bookcase per season, newest first,
 the plate naming the season and year from build.py's SEASONS; 3 books a shelf
-on a phone and 6 on a laptop; real books face-out with a house edition cover
+on a phone, 5 on an upright iPad (the phone-and-iPad plan's iPad layout) and
+6 on a laptop; real books face-out with a house edition cover
 where there is no art; a "loved it" tag on loved books; the "series complete"
 plate on the book that finished a series; decoration the reader cannot press;
 a book card that opens on a tap and is the one place a mark changes; the
@@ -91,9 +92,10 @@ with sync_playwright() as p:
     if os.environ.get('CHROME_PATH'):
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
-    # 6 a shelf from 1100 px (the page's wide bookcase), 3 below it; the phone
-    # and the two iPad sizes open as touch screens
-    for width, height, per_shelf in ((1280, 900, 6), (1180, 820, 6), (820, 1180, 3), (390, 844, 3)):
+    # 6 a shelf from 1100 px (the page's wide bookcase), 5 on an upright iPad
+    # (744 to 1032 px), 3 on a phone; the phone and the iPads open as touch screens
+    for width, height, per_shelf in ((1280, 900, 6), (1180, 820, 6), (1024, 1366, 5), (820, 1180, 5),
+                                     (744, 1133, 5), (390, 844, 3)):
         seed()
         page = browser.new_page(viewport={'width': width, 'height': height},
                                 has_touch=width < 1280, is_mobile=width < 1280)
@@ -132,7 +134,8 @@ with sync_playwright() as p:
         assert plates[:len(expected)] == expected, (plates, expected)
         assert page.locator('text=/\\d+ books this season/').count() >= 1, 'books this season line'
 
-        # shelves hold 3 books on a phone and 6 on a laptop; this season holds more than one shelf
+        # shelves hold 3 books on a phone, 5 on an upright iPad and 6 on a laptop;
+        # this season holds more than one shelf
         rows = page.evaluate("() => Array.from(document.querySelector('.arc-case').querySelectorAll('.arc-row')).map(r => r.querySelectorAll('.arc-cover').length)")
         first_case = len(THIS) + (1 if plate_for(3) == plate_for(0) else 0)   # the Last Ferry, if marked in this season
         assert rows[0] == per_shelf and sum(rows) == first_case, rows
