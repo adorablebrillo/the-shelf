@@ -1,6 +1,6 @@
 ---
 name: verify-the-shelf
-description: Launch, drive and photograph The Shelf (the self-hosted book-curation web app) for live verification — a served build from a made-up shelf, at 390px and 1280px, with verdict flows and captures. Open when a task needs live proof of a page, a verdict flow or the server's behaviour.
+description: Launch, drive and photograph The Shelf (the self-hosted book-curation web app) for live verification — a served build from a made-up shelf, on touch screens at 390px, 820px and 1180px and on a 1280px desktop, with verdict flows and captures. Open when a task needs live proof of a page, a verdict flow or the server's behaviour.
 ---
 
 # Verify The Shelf
@@ -51,8 +51,10 @@ Use Chrome through `npx -y chrome-devtools-axi` (resize is not supported; use em
 
 ```
 npx -y chrome-devtools-axi open http://127.0.0.1:8811
-npx -y chrome-devtools-axi emulate --viewport 390x844x1     # phone
-npx -y chrome-devtools-axi emulate --viewport 1280x900x1     # desktop
+npx -y chrome-devtools-axi emulate --viewport "390x844x1,mobile,touch"    # iPhone
+npx -y chrome-devtools-axi emulate --viewport "820x1180x1,mobile,touch"   # iPad upright
+npx -y chrome-devtools-axi emulate --viewport "1180x820x1,mobile,touch"   # iPad sideways
+npx -y chrome-devtools-axi emulate --viewport 1280x900x1                  # desktop (mouse)
 npx -y chrome-devtools-axi snapshot                            # outline with uid= refs
 npx -y chrome-devtools-axi click @<uid>                        # click by ref
 npx -y chrome-devtools-axi eval '<js expression>'             # geometry, state
@@ -69,11 +71,12 @@ Book ids are the pipeline's canonical `book_key(title, author)`: lowercased alph
 
 ## Evidence
 
-- Captures: `screenshot <path>` (viewport) or `screenshot <path> --full-page`; phone captures at the emulated 390 first, then 1280. Keep them in the task's evidence folder, never in the repo working copy.
+- Captures: `screenshot <path>` (viewport) or `screenshot <path> --full-page`; touch captures at the emulated 390, 820 and 1180 first, then the 1280 desktop. The phone and the iPads are the first screens: emulate them with `mobile,touch`, so the page reads `pointer: coarse` and `hover: none` the way a real one does. In Playwright that is `has_touch=True, is_mobile=True` on the page or context. Keep them in the task's evidence folder, never in the repo working copy.
 - The repo's own convention: finished PRs commit selected, downscaled captures under `docs/evidence/` and reference them from the PR body by raw commit-SHA URL (this machine's gh has no `--attach`).
 - Privacy: captures must show made-up books only — never the reader's real shelf, real names or real covers. The offline build ships no cover art (honest striped placeholders), which keeps captures UI-only.
 - Capture the action and the result, not only the end state: e.g. the issue line before and after a verdict, and `reader-state.json` beside what the page shows.
-- Geometry checks (fold fit, the 44px control floor, bar clearance) are `eval` measurements of `getBoundingClientRect`; save the outputs as transcripts.
+- Geometry checks (fold fit, the 44px control floor, bar clearance) are `eval` measurements of `getBoundingClientRect`; save the outputs as transcripts. `python3 tests/touch_fit.py <url>` checks the 44px floor on every view at all three touch sizes, the hover looks, the one-line bottom bar and the side panel's fit.
+- Safe areas: the viewport carries `viewport-fit=cover`, so on a real iPhone or iPad the masthead, the bottom bar and the book card pad themselves by `env(safe-area-inset-*)`. Chrome's emulation reports every inset as 0, so only a real device shows that padding.
 
 ## Cleanup
 

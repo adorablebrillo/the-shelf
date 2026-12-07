@@ -19,7 +19,7 @@
 
 ## How to get to it (user POV)
 
-Open the served page — Home is the landing section. On a phone (≤880 px) the sections sit in a fixed bar at the bottom of the screen; the sidebar keeps its compact masthead.
+Open the served page — Home is the landing section. On a phone or an upright iPad (≤880 px) the sections sit in a fixed bar at the bottom of the screen, each label on one line, clear of the home indicator; the sidebar keeps its compact masthead, below the status bar.
 
 ## Driving it with chrome-devtools-axi
 
