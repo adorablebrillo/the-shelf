@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""The Shelf pipeline — stage 2: Goodreads new releases, one list per interest.
+"""The Shelf pipeline — stage 2: Goodreads lists, one or two per interest.
 
 Apple Books cannot show a book it does not sell, and most Kindle-first books
 are not there. Goodreads lists them: every genre has a new-release page
-(goodreads.com/genres/new_releases/<slug>). For each interest whose dial is
-on (an interest whose mode is 'best ever' is skipped: its books are not new;
-'new' and 'both' are read), this stage:
+(goodreads.com/genres/new_releases/<slug>). Apple's keyword search also
+misses the well-known backlist of a best-ever interest (generic words like
+"parenting books" return almost none of the genre's best-known titles), so
+such an interest reads the genre's shelf too: its most-shelved books
+(goodreads.com/shelf/show/<slug>, the first 50; later pages need a sign-in).
+For each interest whose dial is on, this stage:
 
-  1. reads that interest's genre list once (one polite request);
+  1. reads that interest's lists once each (one polite request a list): mode
+     'new' the new-release list, 'best ever' the shelf, 'both' the two;
   2. drops the books the shelf already saw (the pool, her marks);
   3. for each of the rest, tries Apple Books first — its record carries a
      date, a publisher and ratings — and otherwise reads the book's own
@@ -15,7 +19,8 @@ on (an interest whose mode is 'best ever' is skipped: its books are not new;
      pub_source 'goodreads-page' so filter.py's indie-with-proof rule applies
      unchanged: 4.0 or more from 100 readers;
   4. appends the finds to the month's candidates file, lane = the interest,
-     found_by 'goodreads-genre:<slug>'.
+     found_by 'goodreads-genre:<slug>' or 'goodreads-shelf:<slug>'. A shelf
+     book is any date; filter.py's best-ever gate (rated 4.0 or more) decides.
 
 A catalog interest has a fixed genre slug (interests.CATALOG); a typed one is
 asked of the curator, checked against the live list, and kept in
@@ -47,6 +52,7 @@ from windows import target_month
 
 CFG = fetch.CFG
 LIST_URL = 'https://www.goodreads.com/genres/new_releases/%s'
+SHELF_URL = 'https://www.goodreads.com/shelf/show/%s'
 PAGE_CAP = int(CFG.get('releases_page_cap', 30))     # Goodreads book pages read per run
 ENTRY_CAP = int(CFG.get('releases_entry_cap', 80))   # list entries looked up per run, all interests
 # The server stops a stage after 1500 s and ends the run before curate; a stage that
@@ -95,6 +101,51 @@ def parse_genre_list(html):
             'rating_count': int(r.group(2).replace(',', '')) if r else None,
         })
     return out
+
+
+def parse_shelf_list(html):
+    """A genre's shelf page -> the same entries as parse_genre_list, each
+    tagged list 'shelf', in page order (most shelved first); [] when it lists
+    no books. Classic markup: one elementList per book, the rating in a grey
+    'avg rating 4.09 — 43,495 ratings' line.
+
+    The name is the one Apple is searched with: no edition tag ('(Kindle
+    Edition)'), no series tag and no subtitle — the shelf names a book by its
+    full subtitle, Apple often by its main title alone."""
+    out = []
+    for chunk in (html or '').split('<div class="elementList"')[1:]:
+        m = re.search(r'<a class="bookTitle" href="(/book/show/(\d+)[^"]*)">(.*?)</a>', chunk, re.S)
+        if not m:
+            continue
+        href, gid, title = m.groups()
+        title = strip_edition(_unescape(re.sub(r'<[^>]+>', '', title)).strip())
+        if not title:
+            continue
+        a = re.search(r'itemprop="name">(.*?)</span>', chunk, re.S)
+        img = re.search(r'<img [^>]*src="([^"]*)"', chunk)
+        r = re.search(r'avg rating ([\d.]+)\s*(?:&mdash;|\u2014)\s*([\d,]+) ratings', chunk)
+        out.append({
+            'id': gid,
+            'title': title,
+            'name': strip_series(title).split(':')[0].strip(),
+            'author': ' '.join(_unescape(a.group(1)).split()) if a else '',
+            'url': 'https://www.goodreads.com' + href.split('?')[0],
+            'cover': img.group(1) if img else '',
+            'rating': float(r.group(1)) if r else None,
+            'rating_count': int(r.group(2).replace(',', '')) if r else None,
+            'list': 'shelf',
+        })
+    return out
+
+
+EDITION_RE = re.compile(r'\s*\((?:[^()]*\b(?:edition|hardcover|paperback|audiobook|audio cd|ebook|'
+                        r'board book|library binding|nook))\)\s*$', re.I)
+
+
+def strip_edition(title):
+    """'Raising Good Humans (Paperback)' -> 'Raising Good Humans': the shelf
+    names the edition its readers shelved, the book's own title does not."""
+    return EDITION_RE.sub('', title or '').strip()
 
 
 def _unescape(s):
@@ -200,7 +251,7 @@ def candidate_for(e, interest_name, slug, mon, apple_cache, reader, apple_ok):
         via = 'goodreads-page'
         c['gr'] = e['id']
     c['lane'], c['lanes'] = interest_name, [interest_name]
-    c['found_by'] = ['goodreads-genre:%s' % slug]
+    c['found_by'] = ['goodreads-%s:%s' % ('shelf' if e.get('list') == 'shelf' else 'genre', slug)]
     return c, via, ''
 
 
@@ -255,20 +306,21 @@ def main():
     lists, slugs_found = [], False
     for i in doc.get('interests') or []:
         nm, label = interests.name(i), i.get('label') or interests.name(i)
-        if interests.dial(i) == 'off' or interests.mode(i) == 'best ever':
+        if interests.dial(i) == 'off':
             continue
         row = report['interests'][nm] = {'label': label, 'slug': '', 'listed': 0, 'new': 0,
                                          'apple': 0, 'goodreads': 0, 'missed': 0, 'reason': ''}
         slug = interests.gr_slug(i)
+        new_list = interests.mode(i) != 'best ever'
         html = None
         if time.time() > deadline:
             row['reason'] = 'time budget reached before its list was read'
             continue
         try:
-            if slug:
+            if slug and new_list:
                 time.sleep(reference.GAP)
                 html = reference._get(LIST_URL % slug)
-            else:
+            elif not slug:
                 # a typed interest: the curator names its Goodreads genre once; the
                 # file keeps the first slug whose list shows books
                 for s in (curate.suggest_slugs(key, label) if key else []):
@@ -286,6 +338,8 @@ def main():
                         break
                 if not slug:
                     row['reason'] = 'no Goodreads genre' + ('' if key else ' (no OpenRouter key)')
+                if not new_list:
+                    html = None     # the list only proved the genre: a best-ever interest wants no new books
         except Exception as ex:
             row['reason'] = 'list fetch failed: %s' % str(ex)[:80]
             html = None
@@ -293,6 +347,15 @@ def main():
         entries = parse_genre_list(html) if html else []
         if slug and html and not entries:
             row['reason'] = 'list shows no books (empty genre or markup change?)'
+        if slug and interests.best_ever(i):
+            try:
+                time.sleep(reference.GAP)
+                shelf = parse_shelf_list(reference._get(SHELF_URL % slug))
+                if not shelf:
+                    row['reason'] = '; '.join(x for x in (row['reason'], 'shelf shows no books (markup change?)') if x)
+                entries = entries + shelf
+            except Exception as ex:
+                row['reason'] = '; '.join(x for x in (row['reason'], 'shelf fetch failed: %s' % str(ex)[:80]) if x)
         row['listed'] = len(entries)
         if entries:
             lists.append((nm, slug, entries))

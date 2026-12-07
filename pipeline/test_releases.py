@@ -13,6 +13,11 @@ answer for Fourth Wing). The intents under test:
   - book pages are cached, capped, and end at Goodreads' bot check (a measured
     limit, synopses.py)
   - a typed interest's Goodreads genre is asked of the curator once and kept
+  - a best-ever interest also reads its genre's most-shelved books, so the
+    well-known titles Apple's keyword search misses reach the pool (the
+    reader saw no The Book You Wish Your Parents Had Read or Raising Good
+    Humans among her Parenting picks; the shelf page and the two Apple
+    answers are real, saved 2026-12, the shelf trimmed to its first 15 books)
 """
 import contextlib
 import io
@@ -36,6 +41,9 @@ EMPTY = read('gr-genre-new_releases-baby-empty.html')
 BOOK = read('gr-book-243596193.html')
 NO_LINE_CHANGE = read('gr-book-254939637.html')      # a list entry's own page: no publisher on record, 4.39 from 378
 APPLE = json.load(open(os.path.join(HERE, 'testdata', 'apple-search-fourthwing.json')))['results']
+SHELF = read('gr-shelf-parenting.html')
+APPLE_PERRY = json.loads(read('apple-search-perry.json'))['results']
+APPLE_CLARKE_FIELDS = json.loads(read('apple-search-clarke-fields.json'))['results']
 # Goodreads' bot check, as test_synopses saves it: a short body with the AWS WAF markers
 CHALLENGE = ('<html><head><script>window.awsWafCookieDomainList = [];'
              'window.gokuProps = {"key":"AQID"};</script></head><body></body></html>')
@@ -383,15 +391,21 @@ class RunTests(unittest.TestCase):
         self.assertEqual(second['page_reads'], 7)                # the seven that answered 503 are asked again
         self.assertFalse([u for u in self.gets if '254939637' in u])
 
-    def test_off_and_best_ever_interests_read_no_list(self):
-        self.set_interests([
-            {'id': 'sport', 'label': 'Sport romance', 'kind': 'story', 'dial': 'off'},
-            {'id': 'romantasy', 'label': 'Romantasy', 'kind': 'story', 'dial': 'into it', 'mode': 'best ever'},
-        ])
+    def test_an_off_interest_reads_no_list(self):
+        self.set_interests([{'id': 'sport', 'label': 'Sport romance', 'kind': 'story', 'dial': 'off'}])
         asked = []
         reference._get = lambda url, timeout=0: asked.append(url) or ''
         self.run_main()
         self.assertEqual(asked, [])
+
+    def test_a_best_ever_interest_reads_its_shelf_and_not_the_new_releases(self):
+        self.set_interests([{'id': 'parenting', 'label': 'Parenting', 'kind': 'topic',
+                             'dial': 'obsessed', 'mode': 'best ever'}])
+        self.goodreads({'shelf/show/parenting': SHELF, '/book/show/': OSError('503')})
+        _, rep = self.run_main()
+        self.assertEqual([u for u in self.gets if '/book/show/' not in u],
+                         ['https://www.goodreads.com/shelf/show/parenting'])
+        self.assertEqual(rep['interests']['parenting']['listed'], 15)
 
     def test_an_interest_that_wants_new_and_best_ever_books_reads_its_list(self):
         self.set_interests([{'id': 'sport', 'label': 'Sport romance', 'kind': 'story',
@@ -456,6 +470,43 @@ class RunTests(unittest.TestCase):
         self.assertEqual(rep['page_reads'], 2)
         self.assertIn('time budget', rep['reason'])
         self.assertEqual(sum(1 for u in rep['unobtainable'] if u['reason'] == 'time budget'), 6)
+
+    def test_the_well_known_parenting_books_reach_the_filtered_pool(self):
+        # the reported bug on a scratch install: Parenting, obsessed, mode both
+        # (the survey's default for a topic); Apple's keyword search found
+        # neither book, and the curator picks only from the filtered pool
+        self.set_interests([{'id': 'parenting', 'label': 'Parenting', 'kind': 'topic',
+                             'dial': 'obsessed', 'mode': 'both'}])
+        self.goodreads({'new_releases/parenting': EMPTY, 'shelf/show/parenting': SHELF,
+                        '/book/show/': OSError('503')})
+
+        def apple(term, limit=100):
+            if 'Philippa Perry' in term:
+                return APPLE_PERRY
+            if 'Hunter Clarke-Fields' in term:
+                return APPLE_CLARKE_FIELDS
+            return []
+        fetch.search = apple
+        self.run_main()
+        old = flt.CFG.get('output_dir')
+        flt.CFG['output_dir'] = self.tmp
+        flt_ints = flt.INTS
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(flt.main(), 0)
+        finally:
+            flt.INTS = flt_ints
+            if old is not None:
+                flt.CFG['output_dir'] = old
+        with open(os.path.join(self.tmp, 'filtered-%s.json' % self.mon)) as f:
+            pool = {b['title']: b for b in json.load(f)['books']}
+        for title in ('The Book You Wish Your Parents Had Read', 'Raising Good Humans'):
+            self.assertIn(title, pool)
+            b = pool[title]
+            self.assertEqual(b['lane'], 'parenting')
+            self.assertEqual(b['found_by'], ['goodreads-shelf:parenting'])
+            self.assertEqual(b['rating'], 4.5)             # Apple's rating, the 4.0 proof a best-ever book needs
+            self.assertTrue(b['best_ever_proven'])
 
 
 class ProofRuleTests(unittest.TestCase):
