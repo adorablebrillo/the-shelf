@@ -103,17 +103,21 @@ with sync_playwright() as p:
         print('finished it: %r filed read, %r stay' % (middle, left), flush=True)
         page.close()
 
-        # 4 · a phone: the rows stack in the card, nothing overflows the page
-        page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
-        page.goto(URL + '/', wait_until='networkidle')
-        card = page.get_by_role('region', name='Reading now')
-        assert card.locator('h2').all_inner_texts() == left
-        heights = card.evaluate("""(c) => [...c.querySelectorAll('[data-m=verdicts] button')]
-          .map(b => b.getBoundingClientRect().height)""")
-        assert min(heights) >= 44, heights
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        print('phone 390: %d rows, 44 px buttons, no sideways scroll' % len(left), flush=True)
-        page.close()
+        # 4 · a phone and an iPad, upright and sideways (touch screens): the rows
+        # stack in the card, the buttons keep the 44 px touch floor, nothing
+        # overflows the page
+        for width, height in ((390, 844), (820, 1180), (1180, 820)):
+            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce',
+                                    has_touch=True, is_mobile=True)
+            page.goto(URL + '/', wait_until='networkidle')
+            card = page.get_by_role('region', name='Reading now')
+            assert card.locator('h2').all_inner_texts() == left
+            heights = card.evaluate("""(c) => [...c.querySelectorAll('[data-m=verdicts] button')]
+              .map(b => b.getBoundingClientRect().height)""")
+            assert min(heights) >= 44, (width, heights)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            print('touch %d: %d rows, 44 px buttons, no sideways scroll' % (width, len(left)), flush=True)
+            page.close()
     finally:
         browser.close()
 print('OK')

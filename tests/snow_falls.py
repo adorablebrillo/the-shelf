@@ -38,8 +38,10 @@ SPRING = datetime(2027, 3, 2, 12)
 
 
 def open_home(browser, when, width=1280, reduced=False):
+    # below the desktop width the page opens as a touch screen: a phone or an iPad
     page = browser.new_page(viewport={'width': width, 'height': 900},
-                            reduced_motion='reduce' if reduced else 'no-preference')
+                            reduced_motion='reduce' if reduced else 'no-preference',
+                            has_touch=width < 1280, is_mobile=width < 1280)
     page.clock.set_fixed_time(when)
     page.goto(url, wait_until='networkidle')
     page.wait_for_timeout(1500)
@@ -56,7 +58,7 @@ with sync_playwright() as p:
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
     try:
-        for width in (1280, 390):
+        for width in (1280, 1180, 820, 390):
             page = open_home(browser, CHRISTMAS, width)
             assert snow_lit(page) > 0, f'no snow fell at Christmas, width {width}'
             assert page.locator('#christmas-play').count() == 0, 'the snow panel is still on Home'

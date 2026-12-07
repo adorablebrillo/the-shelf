@@ -1579,8 +1579,11 @@
       const cls = "scp" + (n++).toString(36);
       const isPseudoElement = pseudo === "before" || pseudo === "after";
       const sel = isPseudoElement ? "." + cls + "::" + pseudo : "." + cls + ":" + pseudo;
+      const rule = sel + "{" + (isPseudoElement ? css : importantify(css)) + "}";
+      // A style-hover look on a touch screen sticks to the last control tapped,
+      // so hover rules apply only where a pointer can hover.
       el.sheet.insertRule(
-        sel + "{" + (isPseudoElement ? css : importantify(css)) + "}",
+        pseudo === "hover" ? "@media (hover:hover){" + rule + "}" : rule,
         el.sheet.cssRules.length
       );
       cache.set(k, cls);

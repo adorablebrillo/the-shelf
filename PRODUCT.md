@@ -13,10 +13,11 @@ web
 ## Users
 
 One reader. She reads romance (hockey/F1/football and fae/dragon
-romantasy), mostly on her phone, and her job on this page is small and clear:
+romantasy), mostly on her iPhone and her iPad, and her job on this page is small and clear:
 decide what to read next from a short, hand-curated set of new releases.
-Browsing happens in snatches (a phone in one hand), so every card must read at
-390px before it reads anywhere else. No second audience exists today; there are
+Browsing happens in snatches (a phone in one hand, an iPad on the sofa), so
+every card must read at 390px, and on an iPad upright (820px) and sideways
+(1180px), before it reads anywhere else. No second audience exists today; there are
 no accounts, no sharing, no growth loop.
 
 ## Product Purpose
@@ -48,8 +49,9 @@ and deciding the issue stays the page's main job.
 
 - Self-hosted on her Unraid server; the container serves the page and runs the
   monthly drop (1st of the month, 09:00) plus a manual "curate now" button.
-- Browsed mainly as a home-screen app on an iPhone (Chrome), phone-first at
-  390; the desktop is the second screen, not the primary one.
+- Browsed mainly as a home-screen app on an iPhone and an iPad: the iPhone
+  (390) and the iPad (820 upright, 1180 sideways) are the first screens; the
+  desktop is the second screen, not the primary one.
 - Reader state is server-side: marks follow her between phone and desktop.
 - Her data (library, sequels, taste prompt, reader state, months, caches)
   lives only on her server volume. The public repo ships blank.
@@ -99,14 +101,18 @@ and deciding the issue stays the page's main job.
    books never return.
 3. Privacy is structural. If a fact about her could ship, it does not belong
    in the repo.
-4. Phone-first. 390px is the acceptance gate, not a breakpoint.
+4. Phone and iPad first. 390px, 820px and 1180px on a touch screen are the
+   acceptance gate, not breakpoints.
 5. Nothing is dropped silently. Failures report why, zeros print, and a
    missing thing is said out loud.
 
 ## Accessibility & Inclusion
 
-Phone-first use drives the shipped standard: every control holds a 44px floor
-at phone widths, reduced-motion is respected (animations collapse, the
+Touch-first use drives the shipped standard: every control holds a 44px floor
+(or a 44px hit area) on every touch screen, phone or iPad, whatever its width;
+hover looks apply only where a pointer can hover; the page draws edge to edge
+and keeps its masthead, bottom bar and book card inside the screen's safe
+areas; reduced-motion is respected (animations collapse, the
 confetti is skipped), hover-only affordances always have a tap equivalent, and
 information is never hidden behind native tooltips. No product-specific
 assistive-technology requirement has been established beyond that.

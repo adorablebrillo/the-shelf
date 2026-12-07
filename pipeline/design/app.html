@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__SHELF_TITLE__</title>
 <!-- home-screen app (ticket #12): installed once from Safari; the manifest
      and apple meta make it open full-screen, themed to the design -->
@@ -33,8 +33,13 @@
 <style>
   html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
   body{margin:0;background:#EDE6D8;color:#211E19}
+  /* viewport-fit=cover draws the page under the notch and the home indicator;
+     the frame keeps its content inside the left and right safe areas */
+  [data-m="frame"]{padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
   a{color:#6E2A2A;text-decoration:none;border-bottom:1px solid #A8863F}
-  a:hover{color:#1E3A2F}
+  /* Hover looks apply only where a pointer can hover: a tap on a touch screen
+     would otherwise leave the hover colour stuck on the last control tapped. */
+  @media (hover:hover){a:hover{color:#1E3A2F}}
   button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;
     transition-property:scale,color,background-color,border-color,opacity;
     transition-duration:150ms;transition-timing-function:ease-out}
@@ -42,6 +47,10 @@
   h1,h2,h3{text-wrap:balance}
   p,li,figcaption,blockquote{text-wrap:pretty}
   :focus-visible{outline:2px solid #A8863F;outline-offset:2px;box-shadow:0 0 0 1px #211E19}
+  /* A heading or status line the page moves focus to (tabindex -1) is a place
+     to read from, not a control: it draws no focus box, whatever the browser
+     decides about :focus-visible after a tap. */
+  :is(h1,h2,h3,p)[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
   /* Decorative illustrations retain their own space and never obscure copy. */
   [data-m="shop-art"]{display:block;width:222px;height:auto;object-fit:contain;max-width:100%;min-height:0;margin:8px auto;flex:0 1 auto;translate:3px 2px}
   [data-m="corner-art-row"]{display:flex;align-items:center;gap:16px}
@@ -62,7 +71,10 @@
   [data-m="empty-art"][data-illustration="man"]{width:382px;translate:4px 50px}
   [data-m="empty-art"][data-illustration="cafe"]{width:415px;translate:12px 67px}
   /* The side panel's frame fits inside the window on every desktop height, so its footer and the bookshop never fall below the fold. */
-  @media (min-width:881px){[data-m="sidepanel"]{box-sizing:border-box}}
+  @media (min-width:881px){
+    [data-m="side"]{box-sizing:border-box;height:100dvh !important;padding-top:max(10px,env(safe-area-inset-top,0px)) !important;padding-bottom:max(10px,env(safe-area-inset-bottom,0px)) !important}
+    [data-m="sidepanel"]{box-sizing:border-box}
+  }
   @media (min-width:881px) and (min-height:861px){[data-m="sidepanel"]{gap:8px !important}}
   /* The bookshop keeps the free space under the nav and shrinks to fit it; it steps aside on the phone layout, where the side panel is a header, and in windows 700 px tall or less, where nothing is left to draw it in. */
   @media (max-width:880px), (max-height:700px){[data-m="shop-art"]{display:none}}
@@ -91,12 +103,14 @@
   /* Below 380px the heading needs the full row; the populated-page artwork steps aside. */
   @media (max-width:380px){[data-m="populated-art"]{display:none}}
   .loglink{color:#A8863F;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  .loglink:hover{color:#211E19}
-  /* dense-desktop hit areas (the phone block below raises these to 44) */
+  @media (hover:hover){.loglink:hover{color:#211E19}}
+  /* dense-desktop hit areas (the phone and touch blocks below raise these to 44) */
   [data-m="verdicts"] button{min-height:40px !important;padding:10px 14px !important}
-  /* the Goodreads link on every book (the phone block raises its hit area) */
-  .grlink:hover{color:#6E2A2A !important}
-  [data-m="antic"] .grlink:hover{color:#F3EDE1 !important}
+  /* the Goodreads link on every book (the phone and touch blocks raise its hit area) */
+  @media (hover:hover){
+    .grlink:hover{color:#6E2A2A !important}
+    [data-m="antic"] .grlink:hover{color:#F3EDE1 !important}
+  }
   #set-refresh{position:relative}
   #set-refresh::after{content:"";position:absolute;inset:-12px -10px}
   #status-line{min-height:22px}
@@ -105,9 +119,11 @@
     button:active:not(:disabled){scale:1 !important}
   }
   @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-  /* short windows: reclaim the ring so all five nav items stay above the fold */
+  /* short windows: reclaim the ring so all five nav items stay above the fold;
+     the 12px gap pays for the frame's bottom edge, which now sits inside the
+     window, so the bookshop keeps its size */
   @media (max-height:860px){
-    [data-m="sidepanel"]{gap:16px !important;padding-top:22px !important}
+    [data-m="sidepanel"]{gap:12px !important;padding-top:22px !important}
     [data-m="sidering"]{flex:0 0 108px !important;width:108px !important;height:108px !important}
     [data-m="sidering"] svg{width:108px !important;height:108px !important}
     [data-m="sidering"] [role="img"]{width:74px !important;height:74px !important}
@@ -142,6 +158,17 @@
     .grlink::after{content:"";position:absolute;inset:-14px -6px}
     [data-m="recentline"]{min-height:3.2em !important}
     [data-m="verdicts"] button{min-height:44px !important;padding:11px 16px !important;font-size:11.5px !important;letter-spacing:.14em !important}
+    [aria-label="Series at a glance"] > div:first-child button{min-height:44px !important;padding:12px 0 !important}
+  }
+  /* The 44px floor follows the finger, not the width: an iPad is wider than
+     700px and still a touch screen. Text links keep their look and get an
+     invisible hit area instead of a taller box. */
+  @media (pointer:coarse){
+    [data-m="setTabs"] button{min-height:44px !important}
+    .loglink{display:inline-block;min-height:44px;padding:10px 0}
+    .grlink,.tap{position:relative;display:inline-block}
+    .grlink::after,.tap::after{content:"";position:absolute;inset:-14px -6px}
+    [data-m="verdicts"] button{min-height:44px !important}
     [aria-label="Series at a glance"] > div:first-child button{min-height:44px !important;padding:12px 0 !important}
   }
   @media (max-width:340px){
@@ -211,17 +238,27 @@
     [data-m="sidenav"]{display:none !important}
     [data-m="sidering"]{display:none !important}
     [data-m="bottomnav"]{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
-      background:#1E3A2F;border-top:1px solid #A8863F;padding-bottom:env(safe-area-inset-bottom,0)}
-    [data-m="bottomnav"] button{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:7px;
-      padding:10px 4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#BFD3C6;
+      background:#1E3A2F;border-top:1px solid #A8863F;padding-bottom:env(safe-area-inset-bottom,0);
+      padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
+    /* Each label keeps to one line: the buttons share the bar equally, but none
+       gets narrower than its own label, so on a phone Finished Brews takes the
+       room the short labels do not need. */
+    [data-m="bottomnav"] button{flex:1 1 0;min-width:max-content;min-height:56px;display:flex;align-items:center;justify-content:center;gap:5px;
+      padding:10px 6px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;color:#BFD3C6;
       border-left:1px solid #3F6153}
     [data-m="bottomnav"] button:first-child{border-left:none}
     [data-m="bottomnav"] button[aria-current="true"]{color:#F3EDE1;box-shadow:inset 0 -3px 0 0 #C8B27A}
     [data-m="bottomnav"] button .n{color:#C8B27A;font-family:'Cormorant Garamond',Garamond,serif;font-size:17px;letter-spacing:0}
     [data-m="main"]{padding-bottom:120px !important}
     [data-m="sidepanel"]{padding-top:14px !important;padding-bottom:16px !important;gap:10px !important}
+    /* the masthead is the top of the screen here: it starts below the notch
+       or the status bar of a home-screen app */
+    [data-m="side"]{padding-top:calc(10px + env(safe-area-inset-top,0px)) !important}
     [data-m="sidemark"]{font-size:30px !important;margin-top:8px !important}
   }
+  /* the narrowest iPhones: a tighter letter spacing keeps all five labels on
+     one line inside the screen */
+  @media (max-width:430px){[data-m="bottomnav"] button{letter-spacing:.1em}}
   /* THS-39 (Home part 1): the phone's first screen holds the reading-now card
      and the issue line — the corner and the reading card slim down, the
      spacing above the picks tightens; nothing else moves. */
@@ -248,7 +285,7 @@
     [data-m="rnsub"]{font-size:15px !important}
     [data-m="readnow"] h2{font-size:22px !important;line-height:1.04 !important}
     [data-m="rncov"]{width:64px !important}
-    [data-m="side"]{padding:6px !important}
+    [data-m="side"]{padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px !important}
     [data-m="main"]{padding-top:12px !important}
     [data-m="issuebar"]{margin-top:8px !important}
     section[aria-label="This month's picks"] > div:nth-of-type(2){margin-top:8px !important}
@@ -423,7 +460,7 @@
   .arc-cover{position:relative;display:block;width:100%;aspect-ratio:2/3;padding:0;overflow:visible;text-align:left;
     border:1px solid rgba(0,0,0,.55);box-shadow:4px 0 6px rgba(0,0,0,.45),inset 3px 0 0 rgba(255,255,255,.14),inset 5px 0 0 rgba(0,0,0,.18);
     background:#D8CFBA;transition-property:translate,box-shadow;transition-duration:150ms}
-  .arc-cover:hover{translate:0 -4px}
+  @media (hover:hover){.arc-cover:hover{translate:0 -4px}}
   /* the art loader flips the house edition's own display, so its layout lives one span in */
   .arc-house{position:absolute;inset:0;overflow:hidden}
   .arc-face{position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 8px 11px;text-align:center;color:#E3D1A0}
@@ -438,7 +475,7 @@
   /* the book card: a sheet from the bottom on a phone, in the centre on a laptop */
   .arc-veil{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(33,30,25,.45)}
   @media (min-width:881px){.arc-veil{align-items:center}}
-  .arc-sheet{box-sizing:border-box;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px 18px 22px;background:#FBF6EC;border-top:3px solid #A8863F}
+  .arc-sheet{box-sizing:border-box;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px));background:#FBF6EC;border-top:3px solid #A8863F}
   @media (min-width:881px){.arc-sheet{border:1px solid #A8863F;border-top-width:3px}}
   .arc-close{float:right;min-height:44px;padding:0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#635846}
   .arc-sheet-top{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start;clear:both}
@@ -803,7 +840,7 @@
       <section aria-label="{{ meterName }}" data-m="meter">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap">
           <h2 style="font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:clamp(23px,3vw,32px);letter-spacing:.14em;text-transform:uppercase;margin:0">{{ meterName }}</h2>
-          <button type="button" onClick="{{ goSettings }}" style="font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">change in Settings</button>
+          <button type="button" class="tap" onClick="{{ goSettings }}" style="font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">change in Settings</button>
         </div>
         <p data-m="purpose">Your interests at a glance.</p>
         <div style="height:1px;background:#A8863F;margin:14px 0 0"></div>
@@ -855,7 +892,7 @@
       <section aria-label="Series at a glance">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap">
           <h2 style="font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:clamp(23px,3vw,32px);letter-spacing:.14em;text-transform:uppercase;margin:0">Series at a glance</h2>
-          <button type="button" onClick="{{ goSeries }}" style="font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">all {{ seriesCount }} series</button>
+          <button type="button" class="tap" onClick="{{ goSeries }}" style="font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">all {{ seriesCount }} series</button>
         </div>
         <p data-m="purpose">Every series you are in, and how far along you are.</p>
         <div style="height:1px;background:#A8863F;margin:14px 0 18px"></div>
@@ -1006,15 +1043,15 @@
                 </div>
               </sc-if>
               <div data-m="verdicts" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px">
-                <button type="button" onClick="{{ s.onToggle }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">{{ s.toggleLabel }}</button>
+                <button type="button" class="tap" onClick="{{ s.onToggle }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #A8863F;padding:0 0 2px" style-hover="color:#1E3A2F">{{ s.toggleLabel }}</button>
                 <sc-if value="{{ s.canMark }}">
-                  <button type="button" onClick="{{ s.onMarkNext }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#1E3A2F;border-bottom:1px solid #1E3A2F;padding:0 0 2px;text-align:left" style-hover="color:#6E2A2A;border-color:#6E2A2A">{{ s.markLabel }}</button>
+                  <button type="button" class="tap" onClick="{{ s.onMarkNext }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#1E3A2F;border-bottom:1px solid #1E3A2F;padding:0 0 2px;text-align:left" style-hover="color:#6E2A2A;border-color:#6E2A2A">{{ s.markLabel }}</button>
                 </sc-if>
                 <sc-if value="{{ s.canLove }}">
-                  <button type="button" onClick="{{ s.onLoveNext }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #6E2A2A;padding:0 0 2px" style-hover="color:#1E3A2F;border-color:#1E3A2F">{{ s.loveLabel }}</button>
+                  <button type="button" class="tap" onClick="{{ s.onLoveNext }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #6E2A2A;padding:0 0 2px" style-hover="color:#1E3A2F;border-color:#1E3A2F">{{ s.loveLabel }}</button>
                 </sc-if>
                 <sc-if value="{{ s.canUndo }}">
-                  <button type="button" onClick="{{ s.onUndo }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #6E2A2A;padding:0 0 2px;text-align:left" style-hover="color:#1E3A2F;border-color:#1E3A2F">{{ s.undoLabel }}</button>
+                  <button type="button" class="tap" onClick="{{ s.onUndo }}" style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#6E2A2A;border-bottom:1px solid #6E2A2A;padding:0 0 2px;text-align:left" style-hover="color:#1E3A2F;border-color:#1E3A2F">{{ s.undoLabel }}</button>
                 </sc-if>
               </div>
             </div>
