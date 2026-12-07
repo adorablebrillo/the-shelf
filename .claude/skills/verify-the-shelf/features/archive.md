@@ -8,6 +8,7 @@
 - Loved only: one "House favourites" case.
 - Not for me: one case under "The returns cart".
 - Book card: opens on a tap; bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus returns to the book. It is the only place marks change here.
+- The card's series line: a tracked series volume reads "The Harbor Letters · book 3 of 3"; a pick or an added book with a known number reads "Mistral Harbour · book 4" (no length), whether the build shipped it or the Goodreads import added it since. `tests/archive_book_number.py` checks the imported case.
 
 ## How to get to it (user POV)
 
@@ -25,3 +26,4 @@ Tap **Finished Brews** in the section bar (it wraps to two lines on a phone), th
 - The server keeps the newer timestamp per mark: to re-mark a book a check cleared, give it a fresh `t`.
 - The art loader hides the first span in a cover's parent until the image loads; the offline build ships no covers, so every book shows its house edition.
 - Run `python3 tests/archive_bookcase.py <url>` on a fresh scratch volume (it writes marks).
+- Run `python3 tests/archive_book_number.py <url>` on a fresh scratch volume too (it imports one made-up book, which changes `archive_bookcase.py`'s counts).

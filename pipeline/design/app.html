@@ -3933,16 +3933,24 @@ class Component extends DCLogic {
       arcRead.push(arcEntry({id:b.id,title:b.t,author:s.author||'',img:b.img||'',grUrl:b.grUrl,
         series:s.name,vol:num,of:s.books.length,done:!!seriesDone[b.id]}));
     }));
+    /* a pick or an added book knows its number but not the series' length:
+       the build ships it inside the name ("Mist Court #2", build.py
+       pick_series), and a book imported since the build carries it apart
+       (seriesNum); the card reads both as "Mist Court · book 2" */
+    const pickSer=(b)=>{
+      const name=String(b.series||'').trim(), m=name.match(/^(.*\S)\s+#\s*(\S+)$/);
+      return m?{series:m[1],vol:m[2]}:{series:name,vol:name?String(b.seriesNum||'').trim():''};
+    };
     picks.forEach(b=>{
       if((S[b.id]!=='read'&&S[b.id]!=='loved')||inSeries[b.id]||seenA[b.id])return; seenA[b.id]=1;
       arcRead.push(arcEntry({id:b.id,title:b.title,author:b.author||'',img:b.img||'',grUrl:b.grUrl,
-        series:String(b.series||''),vol:0,of:0,done:false}));
+        ...pickSer(b),of:0,done:false}));
     });
     const arcNfm=[];
     picks.forEach(b=>{
       if(S[b.id]!=='skip'||seenA[b.id])return; seenA[b.id]=1;
       arcNfm.push(arcEntry({id:b.id,title:b.title,author:b.author||'',img:b.img||'',grUrl:b.grUrl,
-        series:String(b.series||''),vol:0,of:0,done:false}));
+        ...pickSer(b),of:0,done:false}));
     });
     const newestFirst=(x,y)=>y.ts-x.ts;
     const arcLoved=arcRead.filter(e=>e.loved);
@@ -4025,7 +4033,7 @@ class Component extends DCLogic {
     let arcCard=null;
     if(ce){
       const fmt=(t)=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-      const volLine=ce.vol?ce.series+' · book '+ce.vol+' of '+ce.of+(ce.done?' · series complete':'')
+      const volLine=ce.vol?ce.series+' · book '+ce.vol+(ce.of?' of '+ce.of:'')+(ce.done?' · series complete':'')
         :(ce.series||'Standalone');
       const whenLine=!ce.ts?'Read before The Shelf kept dates'
         :ce.skip?'Sent back on '+fmt(ce.ts)
