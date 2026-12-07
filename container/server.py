@@ -526,6 +526,9 @@ class H(BaseHTTPRequestHandler):
                     load_interests(), body.get('marks') if isinstance(body.get('marks'), list) else [])})
             except ValueError as e:
                 self._json({'error': str(e)[:160]}, 500)
+            except Exception as e:
+                log('tasting flight: could not read the marks (%s)' % str(e)[:80])
+                self._json({'error': 'the shelf server could not read those marks'}, 500)
         elif u.path == '/api/interests/dial':
             try:
                 doc, err = interests_set_dial(body)
@@ -1303,19 +1306,28 @@ def interests_set_season_goal(body):
 
 
 def interests_set_dial(body):
-    """The tasting flight's accepted suggestion: set one interest's dial and
-    keep every other field of the file as it is. Returns (doc, error)."""
+    """The tasting flight's accepted suggestion: turn one interest's dial one
+    step from the dial the suggestion was made from (from), never below the
+    flight's lowest, and keep every other field of the file as it is. A dial
+    she changed elsewhere since is hers: the suggestion is refused, not
+    applied over it. Returns (doc, error)."""
+    fl = _pipeline_import('flight')
     body = body if isinstance(body, dict) else {}
-    iid, dial = body.get('id'), body.get('dial')
+    iid, dial, frm = body.get('id'), body.get('dial'), body.get('from')
     if not isinstance(iid, str) or not iid:
         return None, 'Name the interest to turn.'
-    if dial not in DIALS:
+    if dial not in DIALS or frm not in DIALS:
         return None, 'A dial is off, curious, into it or obsessed.'
+    lo = DIALS.index(fl.LOWEST_SUGGESTED)
+    if abs(DIALS.index(dial) - DIALS.index(frm)) != 1 or DIALS.index(dial) < lo:
+        return None, 'A suggestion turns a dial one step, never off.'
     with interests_locked():
         doc = load_interests()
         hit = [i for i in doc.get('interests') or [] if isinstance(i, dict) and i.get('id') == iid]
         if not hit:
             return None, 'That interest is not in the book brew.'
+        if _interests().dial(hit[0]) != frm:
+            return None, 'That dial changed since the suggestion — it stays as you set it.'
         hit[0]['dial'] = dial
         save_interests(doc)
     return doc, None

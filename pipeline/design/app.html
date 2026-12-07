@@ -2943,32 +2943,39 @@ function verdictRow(b,choices,interest){
 }
 function mark(b,v,interest){
   var was=V.marks[b.id];
-  V.marks[b.id]=v===null?undefined:v;
-  if(V.marks[b.id]===undefined)delete V.marks[b.id];
+  if(v)V.marks[b.id]=v;else delete V.marks[b.id];
   render();
-  var now=Date.now(),st={};
-  if(v){
-    st[b.id]={s:v,t:now};
+  var now=Date.now();
+  /* one book's saves run in order: a mark taken back while its book is still
+     being added waits for the add, so the delete finds the book */
+  V.saving[b.id]=(V.saving[b.id]||Promise.resolve()).then(function(){return v?keep():takeBack();});
+  function keep(){
+    var st={},added=false;st[b.id]={s:v,t:now};
     var rec={id:b.id,title:b.title,author:b.author,date:b.date,cover:b.cover,genre:b.genre,
       appleId:b.appleId,url:b.url,gr:b.gr,series:b.series,series_num:b.series_num};
     if(interest)rec.interest=interest;
-    var first=!(was);
-    (first?post('/api/books',rec):Promise.resolve({ok:true,j:{book:true}})).then(function(r){
+    return (V.onShelf[b.id]?Promise.resolve({ok:true,j:{book:true}}):post('/api/books',rec)).then(function(r){
       if(!r.ok||!r.j.book)throw new Error(r.j.error||'');
+      if(!V.onShelf[b.id]){V.onShelf[b.id]=true;V.added++;added=true;}
       return post('/api/state',{states:st});
     }).then(function(r){
       if(!r.ok)throw new Error('');
-      if(first)V.added++;
       changed();render();
     }).catch(function(e){
-      if(V.marks[b.id]===v){ if(was)V.marks[b.id]=was; else delete V.marks[b.id]; }
-      V.msg=(e&&e.message)||'The mark did not save — try again.';render();
+      /* a book added for a mark that did not save leaves the shelf again */
+      if(added)return post('/api/books',{id:b.id},'DELETE').then(function(){V.onShelf[b.id]=false;V.added=Math.max(0,V.added-1);},function(){}).then(function(){fail(e);});
+      fail(e);
     });
-  } else if(was){
-    /* a mark taken back takes the added book off the shelf again */
-    st[b.id]={s:null,t:now};
-    post('/api/state',{states:st}).then(function(){return post('/api/books',{id:b.id},'DELETE');})
-      .then(function(){V.added=Math.max(0,V.added-1);changed();render();})
+  }
+  function fail(e){
+    if(V.marks[b.id]===v){if(was)V.marks[b.id]=was;else delete V.marks[b.id];}
+    V.msg=(e&&e.message)||'The mark did not save — try again.';render();
+  }
+  function takeBack(){
+    if(!V.onShelf[b.id])return;
+    var st={};st[b.id]={s:null,t:now};
+    return post('/api/state',{states:st}).then(function(){return post('/api/books',{id:b.id},'DELETE');})
+      .then(function(){V.onShelf[b.id]=false;V.added=Math.max(0,V.added-1);changed();render();})
       .catch(function(){V.msg='The shelf server did not answer — try again.';render();});
   }
 }
@@ -3041,11 +3048,11 @@ function pour(){
   books.forEach(function(b){if(V.marks[b.id])marks.push({interest:b.interest,s:V.marks[b.id]});});
   post('/api/flight/pour',{marks:marks}).then(function(r){
     if(!r.ok||r.j.error){V.flightMsg=r.j.error||'The shelf server could not read your marks.';render();return;}
-    V.suggest=r.j.suggest||[];V.flightMsg='';render();
+    V.suggest=r.j.suggest||[];V.turned={};V.flightMsg='';render();
   }).catch(function(){V.flightMsg='The shelf server did not answer — try again.';render();});
 }
 function turn(s){
-  post('/api/interests/dial',{id:s.id,dial:s.to}).then(function(r){
+  post('/api/interests/dial',{id:s.id,dial:s.to,from:s.dial}).then(function(r){
     if(!r.ok||r.j.error){V.flightMsg=r.j.error||'The dial did not save.';render();return;}
     V.turned[s.id]=true;render();
     try{window.dispatchEvent(new Event('shelf:interests'));window.dispatchEvent(new Event('shelf:survey-saved'));}catch(e){}
@@ -3156,7 +3163,7 @@ function toast(msg){
 function open(retake){
   if(host)return;
   style();
-  V={stop:0,inside:false,retake:!!retake,pick:null,gr:null,q:'',results:[],marks:{},added:0,msg:'',
+  V={stop:0,inside:false,retake:!!retake,pick:null,gr:null,q:'',results:[],marks:{},saving:{},onShelf:{},added:0,msg:'',
      flight:null,flightMsg:'',suggest:null,turned:{},key:null,brewed:'',busy:false,cap:''};
   host=el('div','');host.id='shelf-visit';
   host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','The first visit to The Shelf');

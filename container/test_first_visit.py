@@ -9,7 +9,9 @@ the intents:
     leaves its interest short, and only every search failing is an error;
   · pouring her marks suggests and saves nothing (POST /api/flight/pour);
   · an accepted suggestion sets that one dial and keeps every other answer of
-    the book brew (POST /api/interests/dial).
+    the book brew (POST /api/interests/dial); the server holds the flight's
+    rule too: one step from the dial the suggestion saw, never off, and never
+    over a dial she changed since.
 Run: cd container && python3 -m unittest test_first_visit -v
 
 CFG_DIR must be set BEFORE importing server (the module resolves its config
@@ -152,7 +154,7 @@ class FlightTests(Api):
         before = text(server.INTERESTS)
         code, j = self.call('/api/flight/pour', {'marks': [
             {'interest': 'romantasy', 's': 'loved'}, {'interest': 'romantasy', 's': 'want'},
-            {'interest': 'sport', 's': 'skip'}]})
+            {'interest': 'sport', 's': 'skip'}, {'interest': 'sport', 's': ['loved']}]})
         self.assertEqual(code, 200)
         self.assertEqual(j['suggest'], [{'id': 'romantasy', 'label': 'Romantasy', 'dial': 'into it',
                                          'to': 'obsessed', 'way': 'up', 'score': 3}])
@@ -163,7 +165,7 @@ class DialTests(Api):
     def test_an_accepted_suggestion_sets_one_dial_and_keeps_the_rest(self):
         surveyed()
         before = json.loads(text(server.INTERESTS))
-        code, j = self.call('/api/interests/dial', {'id': 'romantasy', 'dial': 'obsessed'})
+        code, j = self.call('/api/interests/dial', {'id': 'romantasy', 'dial': 'obsessed', 'from': 'into it'})
         self.assertEqual(code, 200)
         after = json.loads(text(server.INTERESTS))
         self.assertEqual([i['dial'] for i in after['interests']], ['into it', 'obsessed', 'into it'])
@@ -174,10 +176,26 @@ class DialTests(Api):
     def test_a_bad_dial_or_interest_is_refused_and_nothing_is_written(self):
         surveyed()
         before = text(server.INTERESTS)
-        for body in ({'id': 'romantasy', 'dial': 'very'}, {'id': 'thriller', 'dial': 'curious'}, {'dial': 'curious'}):
+        for body in ({'id': 'romantasy', 'dial': 'very', 'from': 'into it'},
+                     {'id': 'thriller', 'dial': 'obsessed', 'from': 'into it'},
+                     {'dial': 'obsessed', 'from': 'into it'},
+                     {'id': 'romantasy', 'dial': 'obsessed'},                    # no from
+                     {'id': 'romantasy', 'dial': 'into it', 'from': 'curious'},   # she has it at into it now
+                     ):
             code, j = self.call('/api/interests/dial', body)
             self.assertEqual(code, 400, body)
             self.assertTrue(j['error'])
+        self.assertEqual(text(server.INTERESTS), before)
+
+    def test_a_suggestion_turns_one_step_and_never_off(self):
+        surveyed()
+        code, _ = self.call('/api/interests/dial', {'id': 'romantasy', 'dial': 'curious', 'from': 'into it'})
+        self.assertEqual(code, 200)
+        before = text(server.INTERESTS)
+        for body in ({'id': 'romantasy', 'dial': 'off', 'from': 'curious'},
+                     {'id': 'romantasy', 'dial': 'obsessed', 'from': 'curious'}):
+            code, j = self.call('/api/interests/dial', body)
+            self.assertEqual(code, 400, body)
         self.assertEqual(text(server.INTERESTS), before)
 
 

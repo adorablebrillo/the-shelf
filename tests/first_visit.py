@@ -8,9 +8,11 @@ The intents it owns:
   · the walk ends at the counter, "Start with nothing" goes to her order, and
     the order is saved without starting a run (the first issue starts it);
   · a flight mark is an ordinary verdict on her shelf: the first mark adds the
-    book (POST /api/books) and posts the verdict (POST /api/state);
+    book (POST /api/books) and posts the verdict (POST /api/state); a mark
+    taken back while its book is still being added takes the book off again;
   · "Pour my results" sends her marks with the interest each book was poured
-    for, and only "Turn it up" posts a dial;
+    for, and only "Turn it up" posts a dial, naming the dial it turns from;
+    "Pour again" shows the fresh suggestions;
   · "Brew my first issue" saves the key, then starts the run;
   · Settings' "Visit the doorway again" opens the visit with "Leave the
     visit" in place of the skip.
@@ -49,6 +51,11 @@ def run(p, case):
         options['executable_path'] = os.environ['CHROME_PATH']
     browser = p.chromium.launch(**options)
     page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce', has_touch=True)
+    # adding a book asks Apple Books for its page first, which can take seconds:
+    # the page's add-book call is held back the same way
+    page.add_init_script('''(() => { const f = window.fetch;
+      window.fetch = (u, o) => (String(u).endsWith('/api/books') && o && o.method === 'POST')
+        ? new Promise(r => setTimeout(r, 700)).then(() => f(u, o)) : f(u, o); })()''')
     sent = []
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -136,11 +143,19 @@ with sync_playwright() as p:
     page.get_by_role('button', name='not sure — Overtime').click()
     page.wait_for_timeout(400)
     added = [b['id'] for b in posts(sent, 'books')]
-    states = [b['states'] for b in posts(sent, 'state')]
+    states = [b['states'] for b in posts(sent, 'state') if 'states' in b]   # Home also posts kept stamps
     assert added == ['emberandoak--wrenhollis', 'thesaltcrown--maraveil'], added
     assert [list(s.items())[0][0] for s in states] == added, states
     assert [list(s.values())[0]['s'] for s in states] == ['loved', 'want'], states
     print('PASS flight marks: the book is added, then the verdict posted; not sure posts nothing', flush=True)
+
+    # she taps want on a book and takes it back at once, before its add returns
+    page.get_by_role('button', name='want to read Overtime').click()
+    page.get_by_role('button', name='want to read Overtime').click()
+    page.wait_for_timeout(1500)
+    ot = [(m, b) for m, p, b in sent if p == 'books' and b and b.get('id') == 'overtime--jessriley']
+    assert [m for m, b in ot] == ['POST', 'DELETE'], ('the book stayed on her shelf', ot)
+    print('PASS a mark taken back during its add takes the book off again', flush=True)
 
     page.get_by_role('button', name='Pour my results').click()
     page.get_by_role('button', name='Turn Romantasy up to obsessed').wait_for()
@@ -149,8 +164,13 @@ with sync_playwright() as p:
     assert posts(sent, 'interests/dial') == [], 'a dial was posted before she accepted'
     page.get_by_role('button', name='Turn Romantasy up to obsessed').click()
     page.get_by_text('Romantasy is now obsessed.').wait_for()
-    assert posts(sent, 'interests/dial') == [{'id': 'romantasy', 'dial': 'obsessed'}], posts(sent, 'interests/dial')
+    assert posts(sent, 'interests/dial') == [{'id': 'romantasy', 'dial': 'obsessed', 'from': 'into it'}], posts(sent, 'interests/dial')
     print('PASS pour sends her marks; only Turn it up posts the dial', flush=True)
+    # pouring again works the suggestions out afresh: no row still says it was turned
+    page.get_by_role('button', name='Pour again').click()
+    page.get_by_role('button', name='Turn Romantasy up to obsessed').wait_for()
+    assert page.get_by_text('Romantasy is now obsessed.').count() == 0, 'Pour again kept the old turned row'
+    print('PASS Pour again shows the fresh suggestions', flush=True)
 
     page.get_by_role('button', name='Next: your first issue').click()
     page.locator('#fv-key').fill('sk-or-made-up-test-key')

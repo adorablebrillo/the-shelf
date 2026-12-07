@@ -147,7 +147,8 @@ def lean(doc, marks):
     for m in marks or []:
         if not isinstance(m, dict):
             continue
-        v = LEAN.get(m.get('s'))
+        s = m.get('s')
+        v = LEAN.get(s) if isinstance(s, str) else None
         if v is None:
             continue
         iid = str(m.get('interest') or '')
