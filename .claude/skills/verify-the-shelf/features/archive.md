@@ -8,6 +8,7 @@
 - Loved only: one "House favourites" case.
 - Not for me: one case under "The returns cart".
 - Book card: opens on a tap; bottom sheet on a phone, centred from 744 px (iPad and laptop); Escape and Close shut it and focus returns to the book. It is the only place marks change here.
+- The Reading slip in the card: a book with reading days shows one stamp for each day, its start and a total ("5 reading days over 2 weeks"). A finished book shows no Where I am. The same card opens from Home's **reading slip** button for a book she is reading, with Where I am (a quarter, half way, three quarters), the cup and the days-left estimate. `tests/reading_slip.py` checks both entry points at 390, 820, 1180 and 1280 px.
 - The card's series line: a tracked series volume reads "The Harbor Letters · book 3 of 3"; a pick or an added book with a known number reads "Mistral Harbour · book 4" (no length), whether the build shipped it or the Goodreads import added it since. `tests/archive_book_number.py` checks the imported case.
 
 ## How to get to it (user POV)
