@@ -887,7 +887,7 @@ def main():
             print('covers mirror: %s' % str(e)[:80])
         data = {'month': {'label': 'Awaiting first run', 'short': '\u2014', 'drop': '', 'count': 0,
                           'issue': 0, 'titles': 'no titles yet', 'shapeLine': '', 'light': False},
-                'books': [], 'pending': [], 'series': [], 'resolved': [],
+                'books': [], 'pending': [], 'series': [], 'resolved': [], 'issues': [],
                 'added': added, 'seasons': SEASONS, 'seasonGoal': interests.season_goal(INTS),
                 'criteria': CRITERIA}
         write_dist('shelf-data.js', 'window.SHELF_DATA=' + json.dumps(data, ensure_ascii=False) + ';\n')
@@ -901,6 +901,23 @@ def main():
     cur_ym = order[-1]
     ml = month_label(cur_ym)
     cur = json.load(open(os.path.join(BASE, 'data', 'month-%s.json' % cur_ym)))
+
+    # Keep each issue intact, independently of Home's exclusions and deduplication.
+    issues = []
+    for number, mf in enumerate(month_files, 1):
+        ym = os.path.basename(mf)[len('month-'):-len('.json')]
+        try:
+            with open(mf) as source:
+                issue = json.load(source)
+            label = month_label(ym)['label']
+            season_key = season_of(int(ym[5:7]), 1)
+            season_label = next(s['drink']['label'] for s in SEASONS if s['key'] == season_key)
+            books = [pick_book(b, issue.get('top_pick'), b.get('img') or '')
+                     for b in issue.get('books', [])]
+            issues.append({'ym': ym, 'number': number, 'label': label,
+                           'season': season_label, 'books': books})
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
 
     # ---- this month's picks: top pick first ----
     # the cover cache lives on the VOLUME so a redeploy never re-downloads art;
@@ -1039,7 +1056,7 @@ def main():
                        'dial': i.get('dial') or interests.DEFAULT_DIAL}
                       for i in (INTS.get('interests') or [])],
     }
-    data = {'month': month, 'books': book_list, 'pending': pending,
+    data = {'month': month, 'books': book_list, 'pending': pending, 'issues': issues,
             'series': series, 'seasons': SEASONS, 'criteria': criteria_line(), 'resolved': resolved,
             'added': added, 'meter': meter, 'seasonGoal': interests.season_goal(INTS)}
     write_dist('shelf-data.js', 'window.SHELF_DATA=' + json.dumps(data, ensure_ascii=False) + ';\n')

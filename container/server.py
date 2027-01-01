@@ -437,7 +437,12 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path)
         body = self._body()
-        if u.path == '/api/state':
+        if u.path == '/api/cover':
+            issue = body.get('issue')
+            if not isinstance(issue, str) or not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', issue):
+                return self._json({'error': 'Invalid issue'}, 400)
+            self._json({'show': claim_cover(issue)})
+        elif u.path == '/api/state':
             # one writer at a time: the merge is read-modify-write, and a
             # verdict now fires two posts (states + reading) at once, and a
             # check-in can post its reading day beside them
@@ -472,6 +477,8 @@ class H(BaseHTTPRequestHandler):
                                                     body.get('tz'), body.get('tz_name'))
                     cur['stamps'], sd = merge_stamps(cur.get('stamps'), incoming)
                     dropped += sd + held
+                if 'seen_covers' in body:
+                    cur['seen_covers'] = merge_seen_covers(cur.get('seen_covers'), body.get('seen_covers'))
                 save_state(cur)
             live = [k for k, v in cur['states'].items() if isinstance(v, dict) and v.get('s')]
             gone = [k for k, v in cur['states'].items() if isinstance(v, dict) and v.get('s') is None]
@@ -481,7 +488,7 @@ class H(BaseHTTPRequestHandler):
                    (', %d not a date (dropped)' % dropped) if dropped else ''))
             self._json({'ok': True, 'v': 2, 'states': cur['states'],
                         'reading': cur.get('reading') or {}, 'days': cur.get('days') or {},
-                        'stamps': cur.get('stamps') or {},
+                        'stamps': cur.get('stamps') or {}, 'seen_covers': cur.get('seen_covers') or [],
                         'updated': cur['updated']})
         elif u.path == '/api/settings':
             s = load_settings()
@@ -611,15 +618,25 @@ def load_state():
     page reading its own days must never have to guess whether a missing key
     means none or an old file."""
     try:
-        d = json.load(open(STATE))
+        with open(STATE) as state_file:
+            d = json.load(state_file)
         if isinstance(d.get('states'), dict):
             d.setdefault('reading', {})
             d.setdefault('days', {})
             d.setdefault('stamps', {})
+            d.setdefault('seen_covers', [])
             return d
     except Exception:
         pass
-    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {}, 'updated': ''}
+    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {}, 'seen_covers': [], 'updated': ''}
+
+
+def merge_seen_covers(current, incoming):
+    def valid(value):
+        return isinstance(value, str) and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', value)
+    old = current if isinstance(current, list) else []
+    new = incoming if isinstance(incoming, list) else []
+    return sorted(set(value for value in old + new if valid(value)))
 
 
 def save_state(d):
@@ -630,6 +647,17 @@ def save_state(d):
 
 
 STATE_LOCK = threading.Lock()
+
+
+def claim_cover(issue):
+    with STATE_LOCK:
+        cur = load_state()
+        seen = merge_seen_covers(cur.get('seen_covers'), [])
+        if issue in seen:
+            return False
+        cur['seen_covers'] = merge_seen_covers(seen, [issue])
+        save_state(cur)
+        return True
 
 
 def merge_states(server_states, incoming):
