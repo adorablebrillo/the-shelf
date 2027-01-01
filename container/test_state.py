@@ -12,6 +12,7 @@ Run: cd container && python3 -m unittest test_state
 CFG_DIR must be set BEFORE importing server (the module resolves its config
 paths at import time), so the suite runs against a throwaway volume.
 """
+import itertools
 import json
 import os
 import tempfile
@@ -342,6 +343,97 @@ class KeptStampApiTests(unittest.TestCase):
     def test_a_state_without_stamps_answers_an_empty_stamp_map(self):
         self.assertEqual(self._get()['stamps'], {})
         self.assertEqual(self._get()['days'], {})
+
+
+class HoldShelfTests(unittest.TestCase):
+    """The hold shelf: her next books in her own order, one list of up to five
+    book ids written whole, so both devices show the same order."""
+
+    def test_the_newer_order_wins_whole(self):
+        phone = {'ids': ['a', 'b', 'c'], 't': 10}
+        desk = {'ids': ['c', 'a'], 't': 12}
+        self.assertEqual(server.merge_hold(phone, desk), desk)
+        self.assertEqual(server.merge_hold(desk, phone), desk)
+
+    def test_ids_are_kept_once_in_order_and_only_five(self):
+        out = server.merge_hold({}, {'ids': ['a', 'b', 'a', '', 7, 'c', 'd', 'e', 'f'], 't': 3})
+        self.assertEqual(out, {'ids': ['a', 'b', 'c', 'd', 'e'], 't': 3})
+
+    def test_something_that_is_not_a_list_changes_nothing(self):
+        cur = {'ids': ['a'], 't': 5}
+        self.assertEqual(server.merge_hold(cur, 'a,b'), cur)
+        self.assertEqual(server.merge_hold(cur, {'ids': 'a', 't': 9}), cur)
+
+
+class HoldShelfMergeOrderTests(unittest.TestCase):
+    """Rule: whichever order two devices' hold lists reach the server, it
+    keeps the same list: the one with the newer time, each book once, at most
+    five. Bounded check: every list of up to 3 entries over three ids and a
+    blank, at times 1 and 2, in every pair (both orders) and every triple
+    (all six orders) of a smaller set."""
+
+    @staticmethod
+    def lists(ids, longest):
+        out = [[]]
+        for n in range(1, longest + 1):
+            out += [list(c) for c in itertools.product(ids, repeat=n)]
+        return out
+
+    def check(self, holds, result):
+        self.assertEqual(result['t'], max(h['t'] for h in holds) if holds else 0)
+        self.assertEqual(len(result['ids']), len(set(result['ids'])))
+        self.assertLessEqual(len(result['ids']), server.HOLD_MAX)
+        self.assertNotIn('', result['ids'])
+
+    def test_every_pair_gives_one_list_in_either_order(self):
+        holds = [{'ids': l, 't': t} for l in self.lists(['a', 'b', 'c', ''], 3) for t in (1, 2)]
+        for x in holds:
+            for y in holds:
+                xy = server.merge_hold(server.merge_hold({}, x), y)
+                yx = server.merge_hold(server.merge_hold({}, y), x)
+                self.assertEqual(xy, yx, (x, y))
+                self.check([x, y], xy)
+
+    def test_every_triple_gives_one_list_in_every_order(self):
+        holds = [{'ids': l, 't': t} for l in self.lists(['a', 'b'], 2) for t in (1, 2)]
+        for trio in itertools.product(holds, repeat=3):
+            results = set()
+            for order in itertools.permutations(trio):
+                cur = {}
+                for h in order:
+                    cur = server.merge_hold(cur, h)
+                results.add(json.dumps(cur, sort_keys=True))
+                self.check(list(trio), cur)
+            self.assertEqual(len(results), 1, trio)
+
+
+class HoldShelfApiTests(unittest.TestCase):
+    """The hold order through POST and GET /api/state, beside the marks, and a
+    state file written before the hold shelf existed."""
+
+    setUpClass = classmethod(ReadingDayApiTests.setUpClass.__func__)
+    tearDownClass = classmethod(ReadingDayApiTests.tearDownClass.__func__)
+    setUp = ReadingDayApiTests.setUp
+    _post = ReadingDayApiTests._post
+    _get = ReadingDayApiTests._get
+
+    def test_the_order_set_on_one_device_comes_back_on_the_other(self):
+        self._post({'hold': {'ids': ['cold-snap--tessa-rhine', 'wildfire--ada-quill'], 't': 10}})
+        j = self._post({'states': {'x': {'s': 'want', 't': 11}}})
+        self.assertEqual(j['hold'], {'ids': ['cold-snap--tessa-rhine', 'wildfire--ada-quill'], 't': 10})
+        self._post({'hold': {'ids': ['wildfire--ada-quill', 'cold-snap--tessa-rhine'], 't': 20}})
+        self.assertEqual(self._get()['hold']['ids'], ['wildfire--ada-quill', 'cold-snap--tessa-rhine'])
+        self.assertEqual(json.load(open(server.STATE))['hold']['ids'],
+                         ['wildfire--ada-quill', 'cold-snap--tessa-rhine'])
+
+    def test_a_state_file_from_before_the_hold_shelf_still_loads(self):
+        with open(server.STATE, 'w') as f:
+            json.dump({'v': 2, 'states': {'b1': {'s': 'want', 't': 1}}, 'reading': {},
+                       'days': {'b1': ['2026-11-15']}, 'updated': ''}, f)
+        j = self._get()
+        self.assertEqual(j['hold'], {'ids': [], 't': 0})
+        self.assertEqual(j['states']['b1']['s'], 'want')
+        self.assertEqual(j['days'], {'b1': ['2026-11-15']})
 
 
 if __name__ == '__main__':

@@ -147,6 +147,21 @@
     [data-m="row"] > :nth-child(3){grid-column:1 / -1}
     [data-m="row"] > [data-m="verdicts"]{flex-direction:row !important;flex-wrap:wrap !important}
   }
+  /* the hold shelf: a numbered row a book, its arrows and put back at the
+     right; a wooden plank under the case. On a phone or an upright iPad the
+     controls take their own line under the title. */
+  [data-m="holdrow"]{display:grid;grid-template-columns:28px 56px minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 0}
+  [data-m="holdrow"] + [data-m="holdrow"]{border-top:1px solid #E1D8C4}
+  [data-m="holdno"]{font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:26px;color:#6E2A2A;text-align:center}
+  [data-m="holdctl"]{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  [data-m="holdctl"] button:disabled{opacity:.35;cursor:default}
+  [data-m="holdplank"]{height:10px;background:linear-gradient(#8A5A32,#5E3B1E);border-top:2px solid #A8863F}
+  @media (hover:hover){[data-m="holdctl"] > button:not(:disabled):hover{background:#1E3A2F !important;color:#F3EDE1 !important;border-color:#1E3A2F !important}}
+  @media (max-width:1032px){
+    [data-m="holdrow"]{grid-template-columns:28px 48px minmax(0,1fr)}
+    [data-m="holdrow"] > div[role="img"]{width:48px !important}
+    [data-m="holdctl"]{grid-column:2 / -1;justify-content:flex-start}
+  }
   /* #93: the hidden file field shows its keyboard focus on its visible label */
   #gr-file:focus-visible + label{outline:2px solid #1E3A2F;outline-offset:3px}
   /* phone: the settings page stacks with the shell (#43 does the full pass) */
@@ -621,6 +636,28 @@
         </div>
       </section>
       </sc-if>
+      <sc-if value="{{ hasHoldOffer }}">
+      <!-- Nothing reading now: the first book on the hold shelf, with Start it.
+           Starting it moves hold 2 up. -->
+      <section aria-label="First on your hold shelf" data-m="readnow" style="margin-top:28px;background:#1E3A2F;color:#F3EDE1;padding:6px">
+        <div style="border:1px solid #A8863F;padding:22px 26px">
+          <p style="margin:0;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#C8B27A">Nothing on the table</p>
+          <p style="margin:8px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:19px;color:#D8E0D4">First on your hold shelf</p>
+          <article data-m="rnbook" aria-label="{{ holdOffer.title }}" style="display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:26px;align-items:center;margin-top:12px">
+            <div data-m="rncov" role="img" aria-label="{{ holdOffer.alt }}" style="{{ holdOffer.coverStyle }}"></div>
+            <div style="min-width:0">
+              <h2 style="font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.05;margin:0;overflow-wrap:anywhere">{{ holdOffer.title }}</h2>
+              <p data-m="rnsub" style="margin:8px 0 0;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:#D8E0D4">{{ holdOffer.sub }}</p>
+            </div>
+          </article>
+          <div data-m="verdicts" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid #3F6153">
+            <button type="button" onClick="{{ holdOffer.onStart }}" aria-label="{{ holdOffer.startAria }}" style="{{ holdOffer.startStyle }}">Start it</button>
+            <button type="button" onClick="{{ goShelf }}" style="{{ holdOffer.shelfStyle }}">The hold shelf</button>
+          </div>
+          <sc-if value="{{ holdOffer.next }}"><p style="margin:12px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:17px;color:#D8E0D4">{{ holdOffer.next }}</p></sc-if>
+        </div>
+      </section>
+      </sc-if>
       <sc-if value="{{ hasChooseNext }}">
       <section aria-label="Choose your next book" data-m="readnow" style="margin-top:28px;background:#1E3A2F;color:#F3EDE1;padding:6px">
         <div style="border:1px solid #A8863F;padding:22px 26px">
@@ -979,6 +1016,50 @@
       </div>
       <div style="height:1px;background:#A8863F;margin:20px 0 0"></div>
 
+      <!-- The hold shelf: up to five books from her TBR list, numbered in her
+           own order. Hold adds a book; the arrows move it; put back returns
+           it to the list below. When nothing is reading now, Home offers
+           hold 1 first. -->
+      <sc-if value="{{ hasWant }}">
+      <section aria-labelledby="hold-head" data-m="hold" style="margin-top:22px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap">
+          <h3 id="hold-head" style="margin:0;font-family:'EB Garamond',Georgia,serif;font-weight:400;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#635846">The hold shelf · {{ holdCount }}</h3>
+          <p style="margin:0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:18px;color:#635846">held for you, in your order</p>
+        </div>
+        <div data-m="holdcase" style="margin-top:10px;background:#F6F1E4;border:1px solid #D6CCB6;border-bottom:none;padding:4px 18px">
+          <sc-if value="{{ holdEmpty }}">
+            <p style="margin:0;padding:16px 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:19px;color:#635846">Nothing on hold yet. Press <em>hold</em> on a book below to keep it here, in your order.</p>
+          </sc-if>
+          <ol style="list-style:none;margin:0;padding:0">
+            <sc-for list="{{ holdList }}" as="h" hint-placeholder-count="3">
+              <li data-m="holdrow" aria-label="{{ h.rowAria }}">
+                <span data-m="holdno" aria-hidden="true">{{ h.no }}</span>
+                <div role="img" aria-label="{{ h.alt }}" style="{{ h.smallCover }}"></div>
+                <div style="min-width:0">
+                  <p style="margin:0;font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:23px;line-height:1.12;overflow-wrap:anywhere">{{ h.title }} <span aria-hidden="true" style="color:#A8863F">{{ h.star }}</span></p>
+                  <p style="margin:4px 0 0;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#635846">{{ h.author }}</p>
+                </div>
+                <div data-m="holdctl">
+                  <button type="button" data-hold="{{ h.upId }}" onClick="{{ h.onUp }}" disabled="{{ h.upOff }}" aria-label="{{ h.upAria }}" style="{{ h.arrowStyle }}">&#9650;</button>
+                  <button type="button" data-hold="{{ h.downId }}" onClick="{{ h.onDown }}" disabled="{{ h.downOff }}" aria-label="{{ h.downAria }}" style="{{ h.arrowDownStyle }}">&#9660;</button>
+                  <button type="button" onClick="{{ h.onBack }}" aria-label="{{ h.backAria }}" style="{{ h.backStyle }}">put back</button>
+                  <span data-m="verdicts" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><sc-if value="{{ h.vrCompact }}"><button type="button" onClick="{{ h.vrOnOpen }}" aria-expanded="false" aria-label="{{ h.vrSumAria }}" style="{{ h.vrSumStyle }}">{{ h.vrSumLabel }}</button></sc-if><sc-if value="{{ h.vrOpen }}"><sc-for list="{{ h.vrPills }}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{ p.onClick }}" aria-pressed="{{ p.on }}" aria-label="{{ p.aria }}" style="{{ p.style }}">{{ p.label }}</button></sc-for></sc-if></span>
+                </div>
+              </li>
+            </sc-for>
+          </ol>
+        </div>
+        <div data-m="holdplank" aria-hidden="true"></div>
+        <p role="status" aria-live="polite" data-m="holdmsg" style="margin:8px 0 0;min-height:1.4em;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:17px;color:#635846">{{ holdMsg }}</p>
+        <sc-if value="{{ holdFull }}">
+          <p style="margin:0;font-size:12px;letter-spacing:.08em;color:#635846">The hold shelf is full. Put a book back to hold another.</p>
+        </sc-if>
+        <sc-if value="{{ hasHeld }}">
+          <h3 style="margin:22px 0 0;font-family:'EB Garamond',Georgia,serif;font-weight:400;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#635846">The rest of your TBR list · {{ restCount }}</h3>
+        </sc-if>
+      </section>
+      </sc-if>
+
       <sc-if value="{{ noWant }}">
         <p data-m="empty-note" style="margin:22px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:20px;color:#635846">Nothing here yet. Press <em>want</em> on a pick and it lands on this shelf.</p>
         <img data-m="empty-art" data-illustration="man" src="assets/man.png" width="240" height="200" alt="" aria-hidden="true" />
@@ -1009,6 +1090,7 @@
           </div>
           <div data-m="verdicts" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex-wrap:wrap">
             <sc-for list="{{ b.vrPills }}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{ p.onClick }}" aria-pressed="{{ p.on }}" aria-label="{{ p.aria }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+            <sc-if value="{{ b.holdCan }}"><button type="button" onClick="{{ b.onHold }}" aria-label="{{ b.holdAria }}" style="{{ b.holdStyle }}">hold</button></sc-if>
           </div>
         </article>
       </sc-for>
@@ -3375,6 +3457,19 @@ function christmasCountdown(now){
 /* An older (cached) shelf-data.js predates canonical book ids. Derive the same
    identity client-side so a stale data file degrades to a working page
    instead of an empty one. Mirrors build.py book_key(). */
+/* the hold shelf holds up to five books; a saved list that is not one reads as
+   empty, and a book is held once */
+const HOLD_MAX=5;
+function cleanHold(h){
+  if(!h||typeof h!=='object'||!Array.isArray(h.ids))return {ids:[],t:0};
+  const ids=[]; h.ids.forEach(i=>{if(typeof i==='string'&&i&&ids.indexOf(i)<0)ids.push(i);});
+  return {ids:ids.slice(0,HOLD_MAX),t:Number(h.t||0)};
+}
+/* the newer of two hold lists; at the same time the ids settle it, as on the
+   server, so both devices keep the same list */
+function holdAfter(a,b){
+  return a.t!==b.t?a.t>b.t:a.ids.join('\n')>b.ids.join('\n');
+}
 function hydrateIds(d){
   if(!d) return d;
   const norm=(s)=>String(s||'').toLowerCase().replace(/\([^)]*\)/g,' ').split(';')[0].replace(/[^a-z0-9]/g,'');
@@ -3394,6 +3489,9 @@ class Component extends DCLogic {
        which stamp was pressed in during this visit (the celebration only
        fires for that one) */
     days:{}, stamps:{}, justStamp:null,
+    /* the hold shelf: her next books, up to five, in her own order. One list
+       written whole; the newer list wins on either device. */
+    hold:{ids:[],t:0}, holdMsg:'',
     /* her season goal, read live from the book brew so a saved answer counts
        at once: n is her number (null when the survey skipped it), live says
        the server has answered, confirmed that the answer is a goal she gave,
@@ -3447,6 +3545,9 @@ class Component extends DCLogic {
       }catch(e){}},0);
       return {states:st, ts, reading:r, lastMark:null, issueDone};
     });
+    /* a held book she finishes, sets aside or takes off the shelf leaves the
+       hold shelf, and the books under it move up */
+    if(val!=='want')this.dropHold(id);
   }
   setBook(id,st){ this.apply(id, this.state.states[id]===st?null:st); }
 
@@ -3505,8 +3606,47 @@ class Component extends DCLogic {
       this.persist(undefined,undefined,r); this.syncReading(delta);
       return {reading:r, lastMark:null};
     });
+    if(on)this.dropHold(id);                       // starting a held book moves the next ones up
   }
   readingNow(id){ this.apply(id,'want'); this.setReading(id,true); }
+
+  /* ---- the hold shelf ---------------------------------------------------
+     Up to five books from her TBR list, in the order she sets. The saved
+     list is written whole and travels on its own channel; the newer list
+     wins. A book she is reading now, or one that is no longer want, is not
+     held, whichever device marked it. */
+  holdIds(){
+    const S=this.state.states, R=this.state.reading||{};
+    return ((this.state.hold||{}).ids||[]).filter(id=>S[id]==='want'&&!((R[id]||{}).s));
+  }
+  setHold(ids,msg){
+    const h={ids:ids.slice(0,HOLD_MAX),t:Date.now()};
+    this.setState(msg===undefined?{hold:h}:{hold:h,holdMsg:msg});
+    this.persist(undefined,undefined,undefined,undefined,undefined,h);
+    this.syncChannel('hold',h);
+  }
+  dropHold(id){
+    const ids=(this.state.hold||{}).ids||[];
+    if(ids.indexOf(id)>=0)this.setHold(ids.filter(x=>x!==id));
+  }
+  holdBook(id,title){
+    const ids=this.holdIds();
+    if(ids.indexOf(id)>=0||ids.length>=HOLD_MAX)return;
+    this.setHold(ids.concat([id]),title+' is on the hold shelf, number '+(ids.length+1)+'.');
+  }
+  moveHold(id,dir,title){
+    const ids=this.holdIds(), i=ids.indexOf(id), j=i+dir;
+    if(i<0||j<0||j>=ids.length)return;
+    ids[i]=ids[j]; ids[j]=id;
+    this.setHold(ids,title+' is now number '+(j+1)+'.');
+    /* focus follows the book to its new place; at the top or the bottom the
+       pressed arrow is off, so the other arrow takes it */
+    const at=j===0?'down':j===ids.length-1?'up':(dir<0?'up':'down');
+    setTimeout(()=>{try{const el=document.querySelector('[data-hold="'+id+'-'+at+'"]'); if(el)el.focus();}catch(e){}},0);
+  }
+  putBack(id,title){
+    this.setHold(this.holdIds().filter(x=>x!==id),title+' is back on your TBR list.');
+  }
 
   /* ---- THS-43 (Home part 2): the reading day, the streak, the season goal
      and the stamps kept --------------------------------------------------
@@ -3770,11 +3910,11 @@ class Component extends DCLogic {
   settingsLeave(){try{const S=(typeof window!=='undefined')&&window.SHELF_SETTINGS;if(S&&S.leave)S.leave();}catch(e){}}
   settingsEnter(){try{const S=(typeof window!=='undefined')&&window.SHELF_SETTINGS;if(S&&S.enter)setTimeout(function(){S.enter();},0);}catch(e){}}
 
-  persist(states,ts,reading,days,stamps){
+  persist(states,ts,reading,days,stamps,hold){
     try{ localStorage.setItem('shelf.marks',
       JSON.stringify({v:2,states:states||this.state.states,ts:ts||this.state.ts,
         reading:reading||this.state.reading||{},days:days||this.state.days||{},
-        stamps:stamps||this.state.stamps||{}})); }catch(e){}
+        stamps:stamps||this.state.stamps||{},hold:hold||this.state.hold||{ids:[],t:0}})); }catch(e){}
   }
 
   /* #57: the finish-line confetti — a short, tasteful burst in the shelf's own
@@ -3901,8 +4041,10 @@ class Component extends DCLogic {
   }
   queueChannel(ch,delta){
     try{
-      const key=this.outboxKey(ch), q=JSON.parse(localStorage.getItem(key)||'{}');
-      Object.keys(delta).forEach(k=>{
+      const key=this.outboxKey(ch); let q=JSON.parse(localStorage.getItem(key)||'{}');
+      // the hold order is one list, written whole: the newer list waits to go
+      if(ch==='hold'){ if(Number(q.t||0)<=Number(delta.t||0))q=delta; }
+      else Object.keys(delta).forEach(k=>{
         if(ch==='days'){
           // a reading day is added, never re-written: union, sorted
           const have=Array.isArray(q[k])?q[k]:[];
@@ -3928,7 +4070,7 @@ class Component extends DCLogic {
   }
   syncReading(delta){this.syncChannel('reading',delta)}
   queueReading(delta){this.queueChannel('reading',delta)}
-  flushOutbox(){['states','reading','days','stamps'].forEach(ch=>this.flushChannel(ch));}
+  flushOutbox(){['states','reading','days','stamps','hold'].forEach(ch=>this.flushChannel(ch));}
   pull(){
     return fetch('/api/state').then(r=>{if(!r.ok)throw 0; return r.json();}).then(j=>{
       const remote=(j&&j.states)||{}, st={...this.state.states}, ts={...this.state.ts}, up={};
@@ -3979,8 +4121,12 @@ class Component extends DCLogic {
         if(k.indexOf('season:')===0){if(!(this._seasonSeen||{})[k])delete ls[k]; return;}
         upS[k]=ls[k];
       });
-      this.setState({states:st, ts, reading:rd, days:ld, stamps:ls, sync:'ok'});
-      this.persist(st,ts,rd,ld,ls);
+      /* the hold order: the newer whole list wins, in either direction */
+      const remH=cleanHold(j&&j.hold), lh=cleanHold(this.state.hold);
+      const hd=holdAfter(remH,lh)?remH:lh, upH=holdAfter(lh,remH)?lh:null;
+      this.setState({states:st, ts, reading:rd, days:ld, stamps:ls, hold:hd, sync:'ok'});
+      this.persist(st,ts,rd,ld,ls,hd);
+      if(upH)this.syncChannel('hold',upH);
       if(Object.keys(up).length)this.sync(up); else this.flushOutbox();
       if(Object.keys(upR).length)this.syncReading(upR);
       if(Object.keys(upD).length)this.syncChannel('days',upD);
@@ -4038,6 +4184,7 @@ class Component extends DCLogic {
       const raw=localStorage.getItem('shelf.marks');
       if(raw){
         const all=JSON.parse(raw), out={}, tsf={}, rd={}, dy={}, sp={};
+        let hl=null;
         if(all&&all.v===2&&all.states){
           // KEEP the stored timestamps. Re-stamping them with 'now' made the
           // next pull treat every mark as locally-newer than the server's copy
@@ -4059,6 +4206,7 @@ class Component extends DCLogic {
             const v=all.stamps[k];
             if(v&&typeof v==='object')sp[k]={s:!!v.s,t:Number(v.t||0)};
           }); }
+          if(all.hold)hl=cleanHold(all.hold);
         }
         else{
           Object.keys(all||{}).forEach(k=>{            // v1: book:<id> | seq:<series>:<title>
@@ -4079,9 +4227,10 @@ class Component extends DCLogic {
         // that import is the first moment the app ever knew it)
         const now=Date.now();
         Object.keys(out).forEach(k=>{ if(!tsf[k])tsf[k]=now; });
-        if(Object.keys(out).length||Object.keys(rd).length||Object.keys(dy).length||Object.keys(sp).length){
-          this.setState({states:out, ts:tsf, reading:rd, days:dy, stamps:sp});
-          this.persist(out,tsf,rd,dy,sp);
+        if(Object.keys(out).length||Object.keys(rd).length||Object.keys(dy).length||Object.keys(sp).length||hl){
+          const hs=hl||{ids:[],t:0};
+          this.setState({states:out, ts:tsf, reading:rd, days:dy, stamps:sp, hold:hs});
+          this.persist(out,tsf,rd,dy,sp,hs);
         }
       }
     }catch(e){}
@@ -4250,8 +4399,40 @@ class Component extends DCLogic {
       if(ra.s&&rb.s)return (rb.t||0)-(ra.t||0);
       return 0;
     });
-    const wantList=wantRows.map((b,i)=>({...this.book(b,i),...this.verdictRow(b.id,b.title)}));
-    const noWant=wantList.length===0, hasWant=wantList.length>0;
+    /* ---- the hold shelf: her next books, in her order, above the rest ---- */
+    const heldIds=this.holdIds();
+    const holdFound=heldIds.map(id=>wantRows.find(b=>b.id===id)).filter(Boolean);
+    const heldSet={}; holdFound.forEach(b=>{heldSet[b.id]=1;});
+    const holdRoom=holdFound.length<HOLD_MAX;
+    const holdBtn={fontFamily:"'EB Garamond',Georgia,serif",fontSize:'10.5px',letterSpacing:'.22em',
+      textTransform:'uppercase',minHeight:'44px',minWidth:'44px',padding:'10px 14px',
+      border:'1px solid '+GOLDD,background:'transparent',color:INK,cursor:'pointer'};
+    const holdList=holdFound.map((b,i)=>{
+      const last=i===holdFound.length-1;
+      return {...this.book(b,i),...this.verdictRow(b.id,b.title,{key:'hold:'+b.id}),
+        no:String(i+1), rowAria:'Hold '+(i+1)+': '+b.title, upId:b.id+'-up', downId:b.id+'-down',
+        upOff:i===0, downOff:last,
+        upAria:'move '+b.title+' up'+(i===0?' (already first)':' to number '+i),
+        downAria:'move '+b.title+' down'+(last?' (already last)':' to number '+(i+2)),
+        backAria:'put '+b.title+' back on the TBR list',
+        arrowStyle:{...holdBtn,fontSize:'14px',letterSpacing:'0',padding:'10px 0',width:'48px',...(i===0?{opacity:.35,cursor:'default'}:{})},
+        arrowDownStyle:{...holdBtn,fontSize:'14px',letterSpacing:'0',padding:'10px 0',width:'48px',...(last?{opacity:.35,cursor:'default'}:{})},
+        backStyle:holdBtn,
+        smallCover:{...this.book(b,i).coverStyle,width:'56px'},
+        onUp:()=>this.moveHold(b.id,-1,b.title),
+        onDown:()=>this.moveHold(b.id,1,b.title),
+        onBack:()=>this.putBack(b.id,b.title)};
+    });
+    const restRows=wantRows.filter(b=>!heldSet[b.id]);
+    const wantList=restRows.map((b,i)=>{
+      const rd=!!((this.state.reading[b.id]||{}).s);
+      return {...this.book(b,i),...this.verdictRow(b.id,b.title),
+        holdCan:holdRoom&&!rd,
+        holdAria:'hold '+b.title+' \u2014 put it on the hold shelf',
+        holdStyle:{...holdBtn,marginTop:'6px',borderStyle:'dashed'},
+        onHold:()=>this.holdBook(b.id,b.title)};
+    });
+    const noWant=wantRows.length===0, hasWant=wantRows.length>0;
 
     /* ---- THS-39 (Home part 1): the reading-now card at the top of Home -----
        The book she is reading now: any want book with the reading flag — a
@@ -4270,7 +4451,9 @@ class Component extends DCLogic {
     const rnFound=rnIds.map(id=>rnPool.find(b=>b.id===id)).filter(Boolean);
     const rnId=rnFound.length?rnFound[0].id:'';
     const hasReadingNow=rnFound.length>0;
-    const hasChooseNext=!hasReadingNow;
+    /* nothing reading now: the first book on the hold shelf is offered first */
+    const holdFirst=!hasReadingNow&&holdFound.length?holdFound[0]:null;
+    const hasChooseNext=!hasReadingNow&&!holdFirst;
     const rnGoldBtn={fontFamily:"'EB Garamond',Georgia,serif",fontSize:'10.5px',letterSpacing:'.22em',
       textTransform:'uppercase',padding:'11px 16px',border:'1px solid #C8B27A',color:'#F3EDE1'};
     const rnBookDays=(id)=>Array.isArray((this.state.days||{})[id])?this.state.days[id]:[];
@@ -4299,13 +4482,24 @@ class Component extends DCLogic {
       aria:'start reading '+b.title,
       style:rnGoldBtn,
       onClick:()=>this.readingNow(b.id)})):[];
+    const holdOffer=holdFirst?{
+      title:holdFirst.title,
+      sub:holdFirst.author||'',
+      alt:'Cover of '+holdFirst.title+' by '+holdFirst.author,
+      coverStyle:{width:'100%',aspectRatio:'2/3',border:'1px solid #C8B27A',backgroundColor:'#2E4A3E',
+        ...(holdFirst.img?{backgroundImage:'url("'+holdFirst.img+'")',backgroundSize:'cover',backgroundPosition:'center'}:{})},
+      startAria:'start reading '+holdFirst.title,
+      startStyle:{...rnGoldBtn,background:'#A8863F',borderColor:'#A8863F',color:'#1E1A14'},
+      shelfStyle:rnGoldBtn,
+      next:holdFound[1]?'Then hold 2, '+holdFound[1].title+', moves up.':'',
+      onStart:()=>this.readingNow(holdFirst.id)}:{};
     const rnShelfLink={fontSize:'10.5px',letterSpacing:'.22em',textTransform:'uppercase',
       color:'#C8B27A',borderBottom:'1px solid #3F6153',padding:'11px 6px'};
 
     /* ---- the sidebar tally ----------------------------------------------- */
     let r=0,l=0,k=0;
     Object.keys(S).forEach(id=>{const v=S[id];if(v==='read')r++;else if(v==='loved')l++;else if(v==='skip')k++;});
-    const w=wantList.length;   // the sidebar count and the shelf list must agree
+    const w=wantRows.length;   // the sidebar count and the shelf (held books included) must agree
     const parts=[]; if(r)parts.push(r+' read'); if(l)parts.push(l+' loved'); if(w)parts.push(w+' want'); if(k)parts.push(k+' set aside');
 
     /* ---- one vstate for every volume ----------------------------------- */
@@ -4560,14 +4754,14 @@ class Component extends DCLogic {
       :'Nothing finished in the past 30 days.';
 
     /* ---- Out now in your series: every out volume not already on the TBR --- */
-    const wantIds={}; wantList.forEach(b=>{wantIds[b.id]=1;});
+    const wantIds={}; wantRows.forEach(b=>{wantIds[b.id]=1;});
     const waitingVols=[];
     live.forEach(s=>s.books.forEach(b=>{
       if(b.id&&!wantIds[b.id]&&vstate(s,b)==='out')waitingVols.push({t:b.t,n:b.n||'',series:s.name,
         ...this.grFields(b.t,s.author,false,b.grUrl),
         d:(b.d==='read'||b.d==='reading')?'out now, unread':b.d,
         ...this.verdictRow(b.id,b.t,{key:'out|'+b.id})});}));
-    const wantCount=wantList.length;
+    const wantCount=wantRows.length;
     const inSeries={}; d.series.forEach(s=>s.books.forEach(b=>{ if(b.id) inSeries[b.id]=1; }));
 
     /* ---- Archive: the library of bookcases (THS-105) ---------------------
@@ -4837,7 +5031,8 @@ class Component extends DCLogic {
       /* THS-39 (Home part 1): the reading-now card, or choose your next book */
       hasReadingNow, hasChooseNext,
       rnBooks, rnEyebrow, rnMany:rnBooks.length>1?'true':'false',
-      rnHasWaiting:hasChooseNext&&wantList.length>0, rnNoWaiting:hasChooseNext&&wantList.length===0,
+      rnHasWaiting:hasChooseNext&&wantRows.length>0, rnNoWaiting:hasChooseNext&&wantRows.length===0,
+      hasHoldOffer:!!holdFirst, holdOffer,
       rnStarts, rnShelfLink,
 
       /* THS-43 (Home part 2): the season panel */
@@ -4880,6 +5075,9 @@ class Component extends DCLogic {
 
       /* my shelf — the TBR list + out-now-in-your-series */
       wantList, noWant, hasWant, waitingVols,
+      holdList, hasHeld:holdList.length>0, holdEmpty:holdList.length===0,
+      holdCount:holdList.length+' of '+HOLD_MAX, holdFull:!holdRoom,
+      restCount:restRows.length, holdMsg:this.state.holdMsg||'',
       waitingCount:waitingVols.length, hasWaiting:waitingVols.length>0,
 
       /* series — the full run of every open series */
