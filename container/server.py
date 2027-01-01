@@ -472,6 +472,11 @@ class H(BaseHTTPRequestHandler):
                                                     body.get('tz'), body.get('tz_name'))
                     cur['stamps'], sd = merge_stamps(cur.get('stamps'), incoming)
                     dropped += sd + held
+                # The hold shelf: her next books in her own order, one list
+                # written whole. The newer list wins, so a move made on the
+                # phone reaches the desktop as the same order.
+                if 'hold' in body:
+                    cur['hold'] = merge_hold(cur.get('hold'), body.get('hold'))
                 save_state(cur)
             live = [k for k, v in cur['states'].items() if isinstance(v, dict) and v.get('s')]
             gone = [k for k, v in cur['states'].items() if isinstance(v, dict) and v.get('s') is None]
@@ -482,6 +487,7 @@ class H(BaseHTTPRequestHandler):
             self._json({'ok': True, 'v': 2, 'states': cur['states'],
                         'reading': cur.get('reading') or {}, 'days': cur.get('days') or {},
                         'stamps': cur.get('stamps') or {},
+                        'hold': cur.get('hold') or empty_hold(),
                         'updated': cur['updated']})
         elif u.path == '/api/settings':
             s = load_settings()
@@ -605,7 +611,8 @@ class H(BaseHTTPRequestHandler):
 def load_state():
     """The reader's own shelf state.
     {v, states:{<book id>:{s,t}}, reading:{<book id>:{s,t}},
-     days:{<book id>:[<YYYY-MM-DD>, ...]}, updated}
+     days:{<book id>:[<YYYY-MM-DD>, ...]}, stamps:{<key>:{s,t}},
+     hold:{ids:[<book id>, ...], t}, updated}
 
     Every channel answers, even on a state file written before it existed: a
     page reading its own days must never have to guess whether a missing key
@@ -616,10 +623,12 @@ def load_state():
             d.setdefault('reading', {})
             d.setdefault('days', {})
             d.setdefault('stamps', {})
+            d['hold'] = merge_hold(empty_hold(), d.get('hold'))
             return d
     except Exception:
         pass
-    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {}, 'updated': ''}
+    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {},
+            'hold': empty_hold(), 'updated': ''}
 
 
 def save_state(d):
@@ -703,6 +712,40 @@ def merge_stamps(server_stamps, incoming):
         else:
             dropped += 1
     return merge_states(server_stamps, keep), dropped
+
+
+HOLD_MAX = 5
+
+
+def empty_hold():
+    return {'ids': [], 't': 0}
+
+
+def merge_hold(server_hold, incoming):
+    """The hold shelf is one ordered list of up to five book ids, written
+    whole: {ids: [...], t}. The list with the newer time wins as a whole, so
+    the order she set on one device is the order the other device shows. A
+    list that is not one is ignored; ids are kept once each, in order, and
+    only the first five count. Two lists with the same time are settled by
+    their ids, the same way on the page, so both devices keep one list
+    whichever order they arrive in."""
+    def clean(h):
+        if not isinstance(h, dict) or not isinstance(h.get('ids'), list):
+            return None
+        ids = []
+        for i in h['ids']:
+            if isinstance(i, str) and i and i not in ids:
+                ids.append(i)
+        try:
+            t = int(h.get('t') or 0)
+        except (TypeError, ValueError):
+            t = 0
+        return {'ids': ids[:HOLD_MAX], 't': t}
+    cur = clean(server_hold) or empty_hold()
+    new = clean(incoming)
+    if new is None or (new['t'], '\n'.join(new['ids'])) < (cur['t'], '\n'.join(cur['ids'])):
+        return cur
+    return new
 
 
 def real_day(d):

@@ -11,7 +11,7 @@ The landing section and the action surface — the reading corner at the top, th
 _Avoid_: dashboard, landing page
 
 **My Shelf**:
-The aggregate of every book marked *want*, across all months, added books included. Ordered by issue, newest first; within an issue, the curated order; added books after the picks. Its page header reads **My TBR list**.
+The aggregate of every book marked *want*, across all months, added books included. Ordered by issue, newest first; within an issue, the curated order; added books after the picks. Its page header reads **My TBR list**. It opens with the *hold shelf*; the rest of the list follows under **The rest of your TBR list**.
 _Avoid_: reading list, want list
 
 **Series**:
@@ -47,6 +47,10 @@ _Avoid_: skip, dismiss
 
 **reading now**:
 A book she is reading at the moment: *want* plus a reading flag that travels beside the verdicts, never as one. She can be reading more than one book. The book takes the first spot on My Shelf with a star, a series volume shows a star on the Series page, and it has its own row in the reading-now card at the top of Home, newest first, with a one-tap *finished it*. Pressing it again leaves *want*; any other verdict clears the flag.
+
+**Hold shelf**:
+Up to five books from her TBR list, numbered in her own order, at the top of My Shelf. **hold** on a TBR row puts a book on it as the last number; the arrows move a book up or down; **put back** returns it to the rest of the list. A held book is still *want* — the hold is never a verdict. Starting a held book (reading now) or giving it any other mark takes it off, and the books under it move up. When nothing is reading now, the reading-now card on Home offers hold 1 with **Start it**. The order lives in `reader-state.json` under `hold` as one list written whole (`{ids, t}`), and the newer list wins between devices. The app never fills it: suggestions are not part of it.
+_Avoid_: queue, up next, priority list
 
 **Verdict row**:
 The one control for a book's mark, on every book card and row: reading now · want · read · loved · not for me. The lit choice is the mark now; pressing it again takes the mark off (a pick goes back to Home as open, an added book leaves the shelf, a series volume goes back to out). In a list, the row shows only the current mark until she taps it. Home's picks keep their own four verdicts (they are open books only), and coming or announced volumes take no mark.
