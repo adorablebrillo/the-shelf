@@ -46,6 +46,8 @@
     --frost-a55:rgba(91,122,144,.55); --candle-glow:rgba(255,170,80,.16);
     --flame-glow:rgba(255,180,80,.35); --bubble-a95:rgba(255,252,240,.95);
     --cover-edge:rgba(255,253,246,.7); --gold-a28:rgba(168,134,63,.28);
+    /* the Reading slip's cup: the coffee, top to bottom */
+    --coffee-top:#9A6A3E; --coffee-deep:#5E3A20;
     --gold-deep-a45:rgba(138,108,49,.45); --gold-pale-a85:rgba(200,178,122,.85); --shade-a3:rgba(0,0,0,.3);
     --shade-a4:rgba(0,0,0,.4); --shade-a5:rgba(0,0,0,.5); --shade-a6:rgba(0,0,0,.6);
     --shade-a7:rgba(0,0,0,.7); --shade-a18:rgba(0,0,0,.18); --shade-a35:rgba(0,0,0,.35);
@@ -639,6 +641,35 @@
   .arc-card-h{margin:0;font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:25px;line-height:1.1}
   .arc-card-p{margin:5px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
   .arc-card-when{margin:8px 0 0;font-style:italic;font-size:16px;color:var(--ink-body)}
+  .arc-card-now{margin:8px 0 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--blood)}
+  /* The Reading slip: one date stamp for each reading day, and Where I am as a
+     cup that fills by quarters. Type and CSS only. */
+  .slip{margin-top:16px;padding:14px 14px 12px;background:var(--receipt);border:1px solid var(--rule-warm);box-shadow:0 1px 2px var(--ink-a15)}
+  .slip-head{display:flex;align-items:baseline;gap:10px}
+  .slip-h{margin:0;font-family:'Courier New',Courier,monospace;font-weight:700;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+  .slip-rule{flex:1 1 auto;min-width:12px;border-bottom:1px dotted var(--gold-ln)}
+  .slip-start{font-family:'Courier New',Courier,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--blood);white-space:nowrap}
+  .slip-place{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-top:14px}
+  .slip-mug{position:relative;display:block;width:54px;height:50px;margin-right:12px}
+  .slip-mug::after{content:"";position:absolute;right:-12px;top:10px;width:12px;height:20px;border:3px solid var(--ink);border-left:0;border-radius:0 12px 12px 0}
+  .slip-cup{position:absolute;inset:0;overflow:hidden;border:3px solid var(--ink);border-top-width:2px;border-radius:2px 2px 18px 18px;background:var(--card-bg)}
+  .slip-fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--coffee-top),var(--coffee-deep));transition:height .4s ease}
+  @media (prefers-reduced-motion:reduce){.slip-fill{transition:none}}
+  .slip-where{margin:0;font-family:'Cormorant Garamond',Garamond,serif;font-weight:500;font-size:24px;line-height:1.1;color:var(--ink)}
+  .slip-left{margin:4px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:17px;line-height:1.25;color:var(--ink-body)}
+  .slip-stamps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .slip-stamp,.slip-blank{box-sizing:border-box;min-height:32px;display:flex;align-items:center;justify-content:center}
+  .slip-stamp{border:1.5px solid var(--blood);color:var(--blood);font-family:'Courier New',Courier,monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;rotate:-1.2deg}
+  .slip-stamp:nth-child(3n+2){rotate:.9deg}
+  .slip-stamp:nth-child(3n){rotate:-.4deg}
+  .slip-blank{border:1px dashed var(--rule-ln)}
+  .slip-total{margin:12px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-size:23px;line-height:1.15;color:var(--ink)}
+  .slip-note{margin:2px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:16px;color:var(--ink-soft)}
+  .slip-btn{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:12px;border:1px solid var(--gold-ln);background:transparent;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+  .slip-qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .slip-q{min-height:48px;padding:0 6px;border:1px solid var(--rule-ln);border-radius:999px;background:var(--receipt);font-family:'Cormorant Garamond',Garamond,serif;font-size:17px;line-height:1.1;color:var(--ink);cursor:pointer}
+  .slip-q[aria-pressed="true"]{background:var(--forest-bg);border-color:var(--forest-bg);color:var(--cream)}
+  .slip-opt{margin:8px 0 0;font-family:'Cormorant Garamond',Garamond,serif;font-style:italic;font-size:16px;color:var(--ink-soft)}
   /* The upright iPad (744 to 1032 px; TABLET in the script): a Finished Brews
      shelf holds five books, sized from the case's width. 190 px is what a row
      keeps for the case and shelf edges, the book margins and the spines. */
@@ -768,6 +799,7 @@
                    days are added to it. -->
               <button type="button" onClick="{{ rn.onToday }}" aria-pressed="{{ rn.todayOn }}" aria-label="{{ rn.todayAria }}" style="{{ rn.finishStyle }}">{{ rn.todayLabel }}</button>
               <button type="button" onClick="{{ rn.onFinish }}" aria-label="{{ rn.finishAria }}" style="{{ rn.finishStyle }}">finished it</button>
+              <sc-if value="{{ rn.hasSlip }}"><button type="button" data-rn-slip="{{ rn.id }}" onClick="{{ rn.onSlip }}" aria-label="{{ rn.slipAria }}" style="{{ rn.finishStyle }}">reading slip</button></sc-if>
               <sc-if value="{{ rn.grHref }}"><a class="grlink" href="{{ rn.grHref }}" target="_blank" rel="noopener noreferrer" aria-label="{{ rn.grAria }}" style="{{ rn.grStyle }}">{{ rn.grLabel }}</a></sc-if>
             </div>
           </div>
@@ -1369,6 +1401,11 @@
         </sc-for>
       </div>
 
+    </div>
+    </sc-if>
+
+    <!-- The book card: opened from Finished Brews, or from Home for a book she
+         is reading, so it sits outside both views. -->
         <sc-if value="{{ hasArcCard }}">
           <div class="arc-veil" onClick="{{ arcVeilClick }}" onkeydown="{{ arcCardKey }}">
             <div class="arc-sheet" role="dialog" aria-modal="true" aria-labelledby="arc-card-h">
@@ -1383,18 +1420,44 @@
                   <p class="arc-card-p">{{ arcCard.author }}</p>
                   <p class="arc-card-p">{{ arcCard.volLine }}</p>
                   <sc-if value="{{ arcCard.interest }}"><p class="arc-card-p">{{ arcCard.interest }}</p></sc-if>
-                  <p class="arc-card-when">{{ arcCard.whenLine }}</p>
+                  <sc-if value="{{ arcCard.nowLine }}"><p class="arc-card-now">{{ arcCard.nowLine }}</p></sc-if>
+                  <sc-if value="{{ arcCard.whenLine }}"><p class="arc-card-when">{{ arcCard.whenLine }}</p></sc-if>
                   <sc-if value="{{ arcCard.grHref }}"><p style="margin:10px 0 0;line-height:1.2"><a class="grlink" href="{{ arcCard.grHref }}" target="_blank" rel="noopener noreferrer" aria-label="{{ arcCard.grAria }}" style="{{ arcCard.grStyle }}">{{ arcCard.grLabel }}</a></p></sc-if>
                 </div>
               </div>
+              <!-- The Reading slip: a stamp for each reading day she logged, and
+                   for a book she is reading, Where I am as a cup. -->
+              <sc-if value="{{ arcCard.hasSlip }}">
+              <section class="slip" data-m="slip" aria-labelledby="slip-h">
+                <div class="slip-head"><h5 id="slip-h" class="slip-h">Reading slip</h5><span class="slip-rule" aria-hidden="true"></span><span class="slip-start">{{ arcCard.slipStarted }}</span></div>
+                <sc-if value="{{ arcCard.hasPlace }}">
+                <div class="slip-place" data-m="slipplace">
+                  <span class="slip-mug" role="img" aria-label="{{ arcCard.cupAria }}"><span class="slip-cup"><span class="slip-fill" style="{{ arcCard.cupFill }}"></span></span></span>
+                  <div style="min-width:0"><p class="slip-where">{{ arcCard.placeLabel }}</p><p class="slip-left">{{ arcCard.leftLine }}</p></div>
+                </div>
+                </sc-if>
+                <ul class="slip-stamps" aria-label="Reading days">
+                  <sc-for list="{{ arcCard.stamps }}" as="sd" hint-placeholder-count="4"><li class="slip-stamp" title="{{ sd.full }}">{{ sd.label }}</li></sc-for>
+                  <sc-for list="{{ arcCard.blanks }}" as="bl" hint-placeholder-count="0"><li class="slip-blank" aria-hidden="true"></li></sc-for>
+                </ul>
+                <p class="slip-total" data-m="sliptotal">{{ arcCard.slipTotal }}</p>
+                <p class="slip-note">One stamp for each reading day you logged.</p>
+              </section>
+              </sc-if>
+              <sc-if value="{{ arcCard.placeClosed }}"><button type="button" class="slip-btn" id="slip-where" aria-expanded="false" onClick="{{ arcCard.onPlaceOpen }}">Where I am</button></sc-if>
+              <sc-if value="{{ arcCard.placeOpen }}">
+              <div class="slip-qs" role="group" aria-label="Where I am in {{ arcCard.title }}">
+                <sc-for list="{{ arcCard.quarters }}" as="qt" hint-placeholder-count="3"><button type="button" class="slip-q" aria-pressed="{{ qt.on }}" aria-label="{{ qt.aria }}" onClick="{{ qt.onClick }}">{{ qt.label }}</button></sc-for>
+              </div>
+              <p class="slip-opt">Optional. One tap on Home still logs the day.</p>
+              <button type="button" class="slip-btn" id="slip-done" aria-expanded="true" onClick="{{ arcCard.onPlaceDone }}">Done</button>
+              </sc-if>
               <div data-m="verdicts" role="group" aria-label="Mark {{ arcCard.title }}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:16px">
                 <sc-for list="{{ arcCard.pills }}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{ p.onClick }}" aria-pressed="{{ p.on }}" aria-label="{{ p.aria }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
               </div>
             </div>
           </div>
         </sc-if>
-    </div>
-    </sc-if>
 
     <sc-if value="{{ isSettings }}">
     <div data-screen-label="Settings">
@@ -3441,6 +3504,35 @@ function seasonNow(d,now){
 const DAYMS=86400000;
 function isoPad(n){return (n<10?'0':'')+n}
 function isoDay(dt){return dt.getFullYear()+'-'+isoPad(dt.getMonth()+1)+'-'+isoPad(dt.getDate())}
+/* Where I am is 1, 2 or 3 quarters; anything else is no place */
+function placeQ(v){return (v===1||v===2||v===3)?v:null}
+/* The Reading slip, from the days already saved for one book (YYYY-MM-DD,
+   her own calendar) and Where I am (1 to 3 quarters, or null). Returns null
+   when the book has no reading day. The pace estimate reads the days logged
+   so far: at a quarter after 3 days, about 9 days are left. */
+function readingSlip(days,q,now){
+  const list=(Array.isArray(days)?days:[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))
+    .filter((d,i,a)=>a.indexOf(d)===i).sort();
+  if(!list.length)return null;
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const at=(d)=>{const p=d.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]);};
+  const yr=(now||new Date()).getFullYear();
+  /* a stamp keeps to day and month, in order; the start names its year when
+     it is not this one, and each stamp's full date is its title */
+  const label=(d)=>{const t=at(d); return t.getDate()+' '+M[t.getMonth()];};
+  const yearOf=(d)=>{const y=at(d).getFullYear(); return y!==yr?' '+y:'';};
+  const n=list.length;
+  const span=Math.round((at(list[n-1])-at(list[0]))/86400000)+1;
+  const w=Math.ceil(span/7);
+  const total=n===1?'1 reading day'
+    :n+' reading days over '+(span<7?span+' days':w+(w===1?' week':' weeks'));
+  const out={stamps:list.map(d=>({label:label(d),
+      full:at(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})})),
+    blanks:Array.from({length:(4-n%4)%4},(_,i)=>({i})),
+    started:'Started '+label(list[0])+yearOf(list[0]), total, q:placeQ(q), left:0};
+  if(out.q)out.left=Math.max(1,Math.round(n*(4-out.q)/out.q));
+  return out;
+}
 function dayNum(iso){return Math.round(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/DAYMS)}
 function isoOfNum(n){const t=new Date(n*DAYMS);return t.getUTCFullYear()+'-'+isoPad(t.getUTCMonth()+1)+'-'+isoPad(t.getUTCDate())}
 function weekNum(n){return n-((new Date(n*DAYMS).getUTCDay()+6)%7)}   // the Monday of her week
@@ -3565,6 +3657,9 @@ class Component extends DCLogic {
     days:{}, stamps:{}, justStamp:null,
     /* The Evening Café: this device's look choice ('day', 'evening' or 'device') */
     look:(typeof window!=='undefined'&&window.SHELF_LOOK)?window.SHELF_LOOK.choice():'day',
+    /* the Reading slip's Where I am: per book {s:1|2|3|null,t}, the quarter
+       she has reached; slipWhere opens its three choices in the book card */
+    place:{}, slipWhere:false,
     /* her season goal, read live from the book brew so a saved answer counts
        at once: n is her number (null when the survey skipped it), live says
        the server has answered, confirmed that the answer is a goal she gave,
@@ -3627,13 +3722,18 @@ class Component extends DCLogic {
      A book opens its card on a tap; focus goes to Close, and back to the book
      when the card shuts. The card holds the one verdict row: a mark changes
      only here. */
-  arcFocus(sel){ setTimeout(()=>{ try{ const el=document.querySelector(sel); if(el)el.focus(); }catch(e){} },0); }
-  arcOpenCard(id){ this.setState({arcOpen:id,arcGone:''}); this.arcFocus('#arc-card-close'); }
+  /* the element can arrive a render later (the slip's Where I am and Done swap
+     places), so it is looked for a few times before focus gives up */
+  arcFocus(sel,n){ n=n||0; setTimeout(()=>{ try{ const el=document.querySelector(sel);
+    if(el)el.focus(); else if(n<8)this.arcFocus(sel,n+1); }catch(e){} },n?40:0); }
+  arcOpenCard(id){ this.setState({arcOpen:id,arcGone:'',slipWhere:false}); this.arcFocus('#arc-card-close'); }
   arcCloseCard(){
     const id=this.state.arcOpen;
-    this.setState({arcOpen:''});
+    this.setState({arcOpen:'',slipWhere:false});
     setTimeout(()=>{ try{
-      const el=document.querySelector('[data-arc-book="'+id+'"]')||document.querySelector('[data-m="arcfilters"] button[aria-pressed="true"]');
+      /* back to the book in Finished Brews, or to Home's reading slip button */
+      const el=document.querySelector('[data-arc-book="'+id+'"]')||document.querySelector('[data-rn-slip="'+id+'"]')
+        ||document.querySelector('[data-m="arcfilters"] button[aria-pressed="true"]')||document.querySelector('[data-m="readnow"] button');
       if(el)el.focus(); }catch(e){} },0);
   }
   /* a mark that takes the book out of the Archive shuts the card and says so */
@@ -3678,6 +3778,19 @@ class Component extends DCLogic {
     });
   }
   readingNow(id){ this.apply(id,'want'); this.setReading(id,true); }
+  /* The Reading slip's Where I am: one number for each book, 1 to 3 quarters.
+     She can move it or take it off (null), so it travels like a mark on its
+     own channel: local first, then the server, newest write wins. */
+  setPlace(id,q){
+    const now=Date.now();
+    this.setState(s=>{
+      const pl={...(s.place||{})}; pl[id]={s:q,t:now};
+      const delta={}; delta[id]=pl[id];
+      this.persist(undefined,undefined,undefined,undefined,undefined,pl);
+      this.syncChannel('place',delta);
+      return {place:pl};
+    });
+  }
 
   /* ---- THS-43 (Home part 2): the reading day, the streak, the season goal
      and the stamps kept --------------------------------------------------
@@ -3941,11 +4054,11 @@ class Component extends DCLogic {
   settingsLeave(){try{const S=(typeof window!=='undefined')&&window.SHELF_SETTINGS;if(S&&S.leave)S.leave();}catch(e){}}
   settingsEnter(){try{const S=(typeof window!=='undefined')&&window.SHELF_SETTINGS;if(S&&S.enter)setTimeout(function(){S.enter();},0);}catch(e){}}
 
-  persist(states,ts,reading,days,stamps){
+  persist(states,ts,reading,days,stamps,place){
     try{ localStorage.setItem('shelf.marks',
       JSON.stringify({v:2,states:states||this.state.states,ts:ts||this.state.ts,
         reading:reading||this.state.reading||{},days:days||this.state.days||{},
-        stamps:stamps||this.state.stamps||{}})); }catch(e){}
+        stamps:stamps||this.state.stamps||{},place:place||this.state.place||{}})); }catch(e){}
   }
 
   /* #57: the finish-line confetti — a short, tasteful burst in the shelf's own
@@ -4101,7 +4214,7 @@ class Component extends DCLogic {
   }
   syncReading(delta){this.syncChannel('reading',delta)}
   queueReading(delta){this.queueChannel('reading',delta)}
-  flushOutbox(){['states','reading','days','stamps'].forEach(ch=>this.flushChannel(ch));}
+  flushOutbox(){['states','reading','days','stamps','place'].forEach(ch=>this.flushChannel(ch));}
   pull(){
     return fetch('/api/state').then(r=>{if(!r.ok)throw 0; return r.json();}).then(j=>{
       const remote=(j&&j.states)||{}, st={...this.state.states}, ts={...this.state.ts}, up={};
@@ -4152,12 +4265,21 @@ class Component extends DCLogic {
         if(k.indexOf('season:')===0){if(!(this._seasonSeen||{})[k])delete ls[k]; return;}
         upS[k]=ls[k];
       });
-      this.setState({states:st, ts, reading:rd, days:ld, stamps:ls, sync:'ok'});
-      this.persist(st,ts,rd,ld,ls);
+      // Where I am travels like a mark too: per book, newest write wins
+      const remP=(j&&j.place)||{}, lp={...(this.state.place||{})}, upP={};
+      Object.keys(remP).forEach(k=>{
+        const r=remP[k]||{}, rt=Number(r.t||0), lt=Number((lp[k]||{}).t||0);
+        if(rt>lt){ lp[k]={s:placeQ(r.s),t:rt}; }
+        else if(lt>rt){ upP[k]=lp[k]; }
+      });
+      Object.keys(lp).forEach(k=>{ if(!(k in remP)&&!upP[k])upP[k]=lp[k]; });
+      this.setState({states:st, ts, reading:rd, days:ld, stamps:ls, place:lp, sync:'ok'});
+      this.persist(st,ts,rd,ld,ls,lp);
       if(Object.keys(up).length)this.sync(up); else this.flushOutbox();
       if(Object.keys(upR).length)this.syncReading(upR);
       if(Object.keys(upD).length)this.syncChannel('days',upD);
       if(Object.keys(upS).length)this.syncChannel('stamps',upS);
+      if(Object.keys(upP).length)this.syncChannel('place',upP);
       /* a mark made on the other device can already have finished a season,
          an issue or a series: press those stamps in once this state has
          landed, quietly, with no celebration */
@@ -4210,7 +4332,7 @@ class Component extends DCLogic {
     try{
       const raw=localStorage.getItem('shelf.marks');
       if(raw){
-        const all=JSON.parse(raw), out={}, tsf={}, rd={}, dy={}, sp={};
+        const all=JSON.parse(raw), out={}, tsf={}, rd={}, dy={}, sp={}, pl={};
         if(all&&all.v===2&&all.states){
           // KEEP the stored timestamps. Re-stamping them with 'now' made the
           // next pull treat every mark as locally-newer than the server's copy
@@ -4232,6 +4354,10 @@ class Component extends DCLogic {
             const v=all.stamps[k];
             if(v&&typeof v==='object')sp[k]={s:!!v.s,t:Number(v.t||0)};
           }); }
+          if(all.place&&typeof all.place==='object'){ Object.keys(all.place).forEach(k=>{
+            const v=all.place[k];
+            if(v&&typeof v==='object')pl[k]={s:placeQ(v.s),t:Number(v.t||0)};
+          }); }
         }
         else{
           Object.keys(all||{}).forEach(k=>{            // v1: book:<id> | seq:<series>:<title>
@@ -4252,9 +4378,9 @@ class Component extends DCLogic {
         // that import is the first moment the app ever knew it)
         const now=Date.now();
         Object.keys(out).forEach(k=>{ if(!tsf[k])tsf[k]=now; });
-        if(Object.keys(out).length||Object.keys(rd).length||Object.keys(dy).length||Object.keys(sp).length){
-          this.setState({states:out, ts:tsf, reading:rd, days:dy, stamps:sp});
-          this.persist(out,tsf,rd,dy,sp);
+        if(Object.keys(out).length||Object.keys(rd).length||Object.keys(dy).length||Object.keys(sp).length||Object.keys(pl).length){
+          this.setState({states:out, ts:tsf, reading:rd, days:dy, stamps:sp, place:pl});
+          this.persist(out,tsf,rd,dy,sp,pl);
         }
       }
     }catch(e){}
@@ -4464,7 +4590,10 @@ class Component extends DCLogic {
       todayOn:todayOn?'true':'false',
       todayLabel:todayOn?'read today \u2713':'I read today',
       todayAria:(todayOn?'reading day logged today for ':'log a reading day today for ')+rnB.title,
-      onToday:()=>this.readToday(rnB.id)};
+      onToday:()=>this.readToday(rnB.id),
+      id:rnB.id, hasSlip:rnBookDays(rnB.id).length>0,
+      slipAria:'open the reading slip for '+rnB.title,
+      onSlip:()=>this.arcOpenCard(rnB.id)};
     });
     const rnEyebrow=rnBooks.length>1?'Reading now \u00b7 '+rnBooks.length+' books':'Reading now';
     const rnStarts=hasChooseNext?wantRows.filter(b=>b.id!==rnId).slice(0,2).map(b=>({
@@ -4868,23 +4997,59 @@ class Component extends DCLogic {
 
     /* the book card: opens on a tap, holds the one place a mark changes */
     const arcAll=arcRead.concat(arcNfm);
-    const ce=this.state.arcOpen?arcAll.filter(e=>e.id===this.state.arcOpen)[0]:null;
+    let ce=this.state.arcOpen?arcAll.filter(e=>e.id===this.state.arcOpen)[0]:null;
+    /* a book she is reading opens the same card from Home, for its slip */
+    const rnCard=!ce&&this.state.arcOpen?rnFound.filter(b=>b.id===this.state.arcOpen)[0]:null;
+    if(rnCard){
+      let ser={series:'',vol:'',of:0};
+      d.series.forEach(s=>(s.books||[]).forEach((b,i)=>{ if(b.id===rnCard.id)
+        ser={series:s.name,vol:parseInt(String(b.n||'').replace(/\D/g,''),10)||(i+1),of:s.books.length}; }));
+      if(!ser.series)ser={...pickSer(rnCard),of:0};
+      ce=arcEntry({id:rnCard.id,title:rnCard.title,author:rnCard.author||'',img:rnCard.img||'',grUrl:rnCard.grUrl,
+        ...ser,done:false});
+    }
     let arcCard=null;
     if(ce){
       const fmt=(t)=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
       const volLine=ce.vol?ce.series+' · book '+ce.vol+(ce.of?' of '+ce.of:'')+(ce.done?' · series complete':'')
         :(ce.series||'Standalone');
-      const whenLine=!ce.ts?'Read before The Shelf kept dates'
+      const whenLine=rnCard?'':!ce.ts?'Read before The Shelf kept dates'
         :ce.skip?'Sent back on '+fmt(ce.ts)
         :(ce.loved?'Loved on ':'Read on ')+fmt(ce.ts)+' · '+seasonOfTime(d,ce.ts).plate.replace(/^./,c=>c.toUpperCase());
       const verbs=['reading','want','read','loved','skip'];
       const row=this.verdictRow(ce.id,ce.title);
+      /* The Reading slip reads the days already saved. Where I am is for a
+         book she is reading: finished, it has no place left to mark. */
+      const slip=readingSlip((this.state.days||{})[ce.id],rnCard?((this.state.place||{})[ce.id]||{}).s:null);
+      const QN={1:'About a quarter of the way',2:'About half way',3:'About three quarters of the way'};
+      const QB={1:'a quarter',2:'half way',3:'three quarters'};
+      const where=!!(rnCard&&slip);
       arcCard={title:ce.title,author:ce.author,volLine,interest:ce.interest,whenLine,
+        nowLine:rnCard?'Reading now':'',
         artSrc:ce.img||GIF,houseStyle:{background:clothOf(ce.id)},
         ...this.grFields(ce.title,ce.author,false,ce.grUrl),
+        hasSlip:!!slip,
+        slipStarted:slip?slip.started:'', slipTotal:slip?slip.total:'',
+        stamps:slip?slip.stamps:[], blanks:slip?slip.blanks:[],
+        hasPlace:!!(where&&slip.q),
+        placeLabel:where&&slip.q?QN[slip.q]:'',
+        leftLine:where&&slip.q?'At this pace, about '+slip.left+' more reading '+(slip.left===1?'day.':'days.'):'',
+        cupFill:{height:(where&&slip.q?slip.q*25:0)+'%'},
+        cupAria:where&&slip.q?'A cup filled '+QB[slip.q]:'',
+        placeClosed:where&&!this.state.slipWhere,
+        placeOpen:where&&!!this.state.slipWhere,
+        onPlaceOpen:()=>{ this.setState({slipWhere:true}); this.arcFocus('.slip-q'); },
+        onPlaceDone:()=>{ this.setState({slipWhere:false}); this.arcFocus('#slip-where'); },
+        quarters:[1,2,3].map(q=>{ const on=where&&slip.q===q;
+          return {label:QB[q],on:on?'true':'false',
+            aria:'I am '+QB[q]+' through '+ce.title+(on?' (press again to take it off)':''),
+            onClick:()=>this.setPlace(ce.id,on?null:q)}; }),
         pills:row.vrPills.map((p,i)=>({...p,onClick:()=>{
           const v=verbs[i], was=p.on==='true';
           p.onClick();
+          /* from Home, the card stays while the book stays on the slip's
+             side (read, loved, not for me); back to want, it closes */
+          if(rnCard){ if(v==='want'||(was&&v==='reading'))this.arcCloseCard(); return; }
           if(was||v==='want'||v==='reading')this.arcLeft(ce.title,!was);
         }}))};
     }

@@ -181,6 +181,49 @@ class ReadingDayApiTests(unittest.TestCase):
         self.assertEqual(self._get()['days'], {})
 
 
+class PlaceChannelTests(unittest.TestCase):
+    """The Reading slip's Where I am: one number for each book, the quarter she
+    has reached (1, 2 or 3). It is a place she can move, so it travels like a
+    mark: per book, newest write wins, and a null clears it on both devices."""
+
+    def test_newer_place_wins_and_a_clear_travels(self):
+        out, dropped = server.merge_place({}, {'b1': {'s': 1, 't': 10}})
+        self.assertEqual((out['b1'], dropped), ({'s': 1, 't': 10}, 0))
+        out, _ = server.merge_place(out, {'b1': {'s': 2, 't': 20}})
+        self.assertEqual(out['b1']['s'], 2)
+        out, _ = server.merge_place(out, {'b1': {'s': 3, 't': 15}})
+        self.assertEqual(out['b1']['s'], 2)
+        out, _ = server.merge_place(out, {'b1': {'s': None, 't': 30}})
+        self.assertIsNone(out['b1']['s'])
+
+    def test_a_value_that_is_not_a_quarter_is_dropped_and_counted(self):
+        out, dropped = server.merge_place({}, {
+            'a': {'s': 4, 't': 1}, 'b': {'s': True, 't': 1}, 'c': {'s': '2', 't': 1},
+            'd': 2, '': {'s': 1, 't': 1}, 'e': {'s': 3, 't': 1}})
+        self.assertEqual(out, {'e': {'s': 3, 't': 1}})
+        self.assertEqual(dropped, 5)
+
+
+class PlaceApiTests(ReadingDayApiTests):
+    """Where I am through POST and GET /api/state, beside the days it reads."""
+
+    def test_a_place_comes_back_and_leaves_the_days_untouched(self):
+        self._post({'days': {'b1': ['2026-11-17']}})
+        j = self._post({'place': {'b1': {'s': 2, 't': 50}}})
+        self.assertEqual(j['place']['b1'], {'s': 2, 't': 50})
+        self.assertEqual(j['days']['b1'], ['2026-11-17'])
+        self.assertEqual(self._get()['place']['b1']['s'], 2)
+        self.assertEqual(json.load(open(server.STATE))['place']['b1']['s'], 2)
+
+    def test_a_state_written_before_the_slip_answers_an_empty_place_map(self):
+        with open(server.STATE, 'w') as f:
+            json.dump({'v': 2, 'states': {'b1': {'s': 'read', 't': 5}},
+                       'reading': {}, 'days': {'b1': ['2026-11-17']}, 'updated': ''}, f)
+        j = self._get()
+        self.assertEqual(j['place'], {})
+        self.assertEqual(j['days']['b1'], ['2026-11-17'])
+
+
 class KeptStampTests(unittest.TestCase):
     """THS-43 (Home part 2): the stamps she keeps travel like marks, on keys
     that name a stamp and nothing else."""

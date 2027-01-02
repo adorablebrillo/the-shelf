@@ -145,7 +145,14 @@ The brass name plate on a bookcase's arched top: the season's drink label and th
 The cover Finished Brews draws for a book that has no art: a cloth colour (the same book always the same colour), a thin gold frame, a cup mark, and the title and author in gold.
 
 **Book card**:
-What opens when a book in Finished Brews is tapped: the cover, title, author, series and volume ("book 3 of 3 · series complete"; "book 4" when only the number is known, as for an added or imported book), interest, the read date and its season, the Goodreads link and the verdict row. A bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus goes back to the book. The only place a mark changes in Finished Brews.
+What opens when a book in Finished Brews is tapped, or when she presses *reading slip* on a book in Home's reading-now card: the cover, title, author, series and volume ("book 3 of 3 · series complete"; "book 4" when only the number is known, as for an added or imported book), interest, the read date and its season (or *Reading now*), the Goodreads link, the **Reading slip** when the book has reading days, and the verdict row. A bottom sheet on a phone, centred on a laptop; Escape and Close shut it and focus goes back to the book. The only place a mark changes in Finished Brews.
+
+**Reading slip**:
+The part of the book card that shows a book's *reading days*: one date stamp for each day, the day it started, and a total such as "9 reading days over 3 weeks" (a span under a week counts in days). It reads the days already saved and changes none. A book she is reading also offers **Where I am**.
+_Avoid_: reading log, progress bar
+
+**Where I am**:
+Her place in a book she is reading, marked in quarters (a quarter, half way, three quarters) in the Reading slip. It is optional: one tap on Home still logs a reading day. A cup fills to match, and the slip estimates the reading days left at her pace (the days logged so far, scaled by the quarters left). It is one number for each book, kept in `reader-state.json` under `place` (1, 2 or 3, or null when taken off), and it merges between devices like a mark: per book, newest write wins. A finished book shows no place. No page counts: the picks do not carry them.
 
 **Standalone**:
 A read book that isn't part of a series.

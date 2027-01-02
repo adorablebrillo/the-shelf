@@ -466,6 +466,12 @@ class H(BaseHTTPRequestHandler):
                 # pressed in once and never taken back, so it travels like a
                 # mark: per key, newest write wins, and both devices' stamps
                 # add up.
+                # The Reading slip's Where I am: the quarter she has reached
+                # in a book she is reading. She can move it, so it merges like
+                # a mark: per book, newest write wins.
+                if 'place' in body:
+                    cur['place'], pd = merge_place(cur.get('place'), body.get('place'))
+                    dropped += pd
                 if 'stamps' in body:
                     incoming, held = season_checked(cur.get('stamps'), body.get('stamps'),
                                                     body.get('season_goal'), cur['states'],
@@ -481,7 +487,7 @@ class H(BaseHTTPRequestHandler):
                    (', %d not a date (dropped)' % dropped) if dropped else ''))
             self._json({'ok': True, 'v': 2, 'states': cur['states'],
                         'reading': cur.get('reading') or {}, 'days': cur.get('days') or {},
-                        'stamps': cur.get('stamps') or {},
+                        'stamps': cur.get('stamps') or {}, 'place': cur.get('place') or {},
                         'updated': cur['updated']})
         elif u.path == '/api/settings':
             s = load_settings()
@@ -605,7 +611,8 @@ class H(BaseHTTPRequestHandler):
 def load_state():
     """The reader's own shelf state.
     {v, states:{<book id>:{s,t}}, reading:{<book id>:{s,t}},
-     days:{<book id>:[<YYYY-MM-DD>, ...]}, updated}
+     days:{<book id>:[<YYYY-MM-DD>, ...]}, stamps:{<key>:{s,t}},
+     place:{<book id>:{s:1|2|3|null,t}}, updated}
 
     Every channel answers, even on a state file written before it existed: a
     page reading its own days must never have to guess whether a missing key
@@ -616,10 +623,11 @@ def load_state():
             d.setdefault('reading', {})
             d.setdefault('days', {})
             d.setdefault('stamps', {})
+            d.setdefault('place', {})
             return d
     except Exception:
         pass
-    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {}, 'updated': ''}
+    return {'v': 2, 'states': {}, 'reading': {}, 'days': {}, 'stamps': {}, 'place': {}, 'updated': ''}
 
 
 def save_state(d):
@@ -703,6 +711,23 @@ def merge_stamps(server_stamps, incoming):
         else:
             dropped += 1
     return merge_states(server_stamps, keep), dropped
+
+
+PLACES = (1, 2, 3)
+
+
+def merge_place(server_place, incoming):
+    """Where I am, one number for each book: 1, 2 or 3 quarters read, or null
+    to clear it. It merges like a mark (newest write wins per book). Any other
+    value is counted and left out. Returns (place, dropped)."""
+    keep, dropped = {}, 0
+    for k, v in (incoming or {}).items() if isinstance(incoming, dict) else []:
+        s = v.get('s', 0) if isinstance(v, dict) else 0
+        if isinstance(k, str) and k and (s is None or (type(s) is int and s in PLACES)):
+            keep[k] = v
+        else:
+            dropped += 1
+    return merge_states(server_place, keep), dropped
 
 
 def real_day(d):
