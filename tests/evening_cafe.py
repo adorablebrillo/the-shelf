@@ -16,7 +16,8 @@ screencast sends during a reload (samples of the painted frames, from the
 new page's first paint on), so a flash of the other look shows up; the look
 when the body first appears is checked separately, before any paint. Every
 request the page sends, to any address, is recorded: none may carry the
-look, and a pick or a device scheme change sends nothing. The open page
+look, and a pick or a device scheme change sends no write (the page's own
+background reads are GETs and may run). The open page
 keeps its own choice when another tab saves one.
 
 The saved-choice rule is a bounded check: for every stored value (none,
@@ -149,6 +150,8 @@ def open_page(browser, scheme='light', date=None, size=(390, 844), look_choice=N
     ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, is_mobile=True,
                               reduced_motion='reduce', color_scheme=scheme)
     ctx.add_init_script(FIRST_PAINT)
+    # from the first request of the first load on
+    ctx.on('request', lambda r: SENT.append((r.method, r.url, r.post_data or '')))
     if look_choice:
         ctx.add_init_script(f"try{{localStorage.setItem('shelf.look',{json.dumps(look_choice)})}}catch(e){{}}")
     page = ctx.new_page()
@@ -173,9 +176,14 @@ def open_page(browser, scheme='light', date=None, size=(390, 844), look_choice=N
     page.route('**/api/books', lambda r: r.fulfill(json={'ok': True, 'book': True}) if r.request.method != 'GET' else r.fallback())
     page.route('**/api/status', lambda r: r.fulfill(json={'key_set': False, 'model': None}))
     page.route('**/api/settings', lambda r: r.fulfill(json={'ok': True}) if r.request.method == 'POST' else r.fallback())
-    page.on('request', lambda r: SENT.append((r.method, r.url, r.post_data or '')))
     page.reload(wait_until='networkidle')
     return ctx, page
+
+
+def writes(sent):
+    """The requests that could save something: every one but a plain read
+    (Settings and Home poll the server with GETs on their own)."""
+    return [(m, u, b[:120]) for m, u, b in sent if m not in ('GET', 'HEAD')]
 
 
 def carries_look(sent):
@@ -419,7 +427,8 @@ def main():
                     before = len(SENT)
                     tap_choice(page, label)
                     page.wait_for_timeout(300)
-                    assert SENT[before:] == [], f'picking {label} sent requests: {SENT[before:]}'
+                    sent = writes(SENT[before:]) + carries_look(SENT[before:])
+                    assert not sent, f'picking {label} sent requests: {sent}'
                     want = 'evening' if value == 'evening' or (value == 'device' and scheme == 'dark') else 'day'
                     where = f'picked {label}, device {scheme}'
                     expect_frames(reload_frames(page), want, where)
@@ -443,11 +452,12 @@ def main():
                 page.wait_for_timeout(200)
                 assert look(page) == want and pressed(page) == ['follow my device'], \
                     f'device {scheme}: look {look(page)}, lit {pressed(page)}'
-            assert SENT[before:] == [], f'a scheme change sent requests: {SENT[before:]}'
+            sent = writes(SENT[before:]) + carries_look(SENT[before:])
+            assert not sent, f'a scheme change sent requests: {sent}'
             ctx.close()
             leaks = carries_look(SENT)
             assert not leaks, f'a request carried the look: {leaks[:4]}'
-            print(f'PASS the open page keeps its choice when another tab saves one; picks and scheme changes send nothing, '
+            print(f'PASS the open page keeps its choice when another tab saves one; picks and scheme changes send no write, '
                   f'and none of the {len(SENT)} requests sent so far, to any address, carries the look')
 
             # 7. A device that will not save: the look still changes, the lit
