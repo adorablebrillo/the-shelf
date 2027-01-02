@@ -23,7 +23,7 @@ The page that was called the Archive: the reader's library of finished books, an
 _Avoid_: library
 
 **Settings**:
-The setup page: OpenRouter key, model, the curate-now run, watched authors, and the Goodreads import.
+The setup page: the look switch (The Evening Café), OpenRouter key, model, the curate-now run, watched authors, and the Goodreads import.
 
 ### Verdicts
 
@@ -121,6 +121,10 @@ _Avoid_: onboarding, tour, wizard
 The first visit's short pour of 9 well-loved books from the interests she turned up, shared evenly over the interests that are on (the strongest dials take the rest). A flight book is rated 4.0 or more by 100 readers or more on Apple Books, is not on her shelf, and passes the never list and, for a romance interest, the romance rules. Her marks on it are ordinary verdicts, and the first mark makes the book an **added book**; "not sure" leaves no mark. Pouring her marks may suggest turning one dial up or down one step for an interest her marks lean on (never below curious); a dial changes only when she accepts.
 _Avoid_: sampler, quiz books
 
+**The Evening Café**:
+The look of the page: **Daylight** (the look the page always had) or **Evening** (a dark look for reading at night, with its own tint for each season). She chooses Daylight, Evening or **Follow my device** (her device's dark mode) on the Settings Shelf tab; a new device starts on Daylight. The choice is kept on that device only (`shelf.look` in the browser's storage), never on the server, and the look is set before the page is drawn. Every colour of the page is a named value in the head of `app.html`; the reading corner's evening colours are the season table's `corner_evening`.
+_Avoid_: dark mode (for the look itself), theme
+
 **Reading corner**:
 The panel at the top of Home that shows the season's quote of the day.
 
@@ -163,6 +167,6 @@ Authors whose new releases every run looks for.
 
 **Settings is a page, not a sheet.** The old modal (veil, dialog, focus trap, Escape-to-close) is retired; the nav's Settings button renders the page. The same controls, endpoints and tab machinery as the shipped sheet — a page script binds them when the view enters and stops the status poll when it leaves.
 
-**Tabs**: Shelf (key · model · save · curate now · status), The book brew (the interests: one dial and a mode per interest, its reading list with **+ add a book**, the never list, picks per issue — every change saves to interests.json at once, and a book added for an interest is an added book marked reading now; **Retake the survey** and **Visit the doorway again** open the survey or the first visit on purpose), Authors (watched list with interests, add + remove, the empty state) and Import (the Goodreads export file, its preview with series ticks, import). Roving tabindex + arrow keys, as the sheet had.
+**Tabs**: Shelf (the look · key · model · save · curate now · status), The book brew (the interests: one dial and a mode per interest, its reading list with **+ add a book**, the never list, picks per issue — every change saves to interests.json at once, and a book added for an interest is an added book marked reading now; **Retake the survey** and **Visit the doorway again** open the survey or the first visit on purpose), Authors (watched list with interests, add + remove, the empty state) and Import (the Goodreads export file, its preview with series ticks, import). Roving tabindex + arrow keys, as the sheet had.
 
 **Panels use inline `display`, not the `hidden` attribute** — the design runtime drops `hidden` during render, so `display:none` is the only reliable hide inside the dc root.

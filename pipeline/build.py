@@ -214,6 +214,8 @@ _POOLS = {
 # with its rim words, the four small sidebar drawings and the corner sprig —
 # live in design/app.html under the season's key (SVG text cannot take a
 # template value, so the rim words are drawn there too).
+# corner_evening is the same six colours for the Evening Café's dark look: a
+# deeper band and panel with light text, 4.5:1 or more on the inner colour.
 def _corner(outer, inner, border, eyebrow, quote, recent):
     return {'outer': outer, 'inner': inner, 'border': border,
             'eyebrow': eyebrow, 'quote': quote, 'recent': recent}
@@ -222,19 +224,24 @@ def _corner(outer, inner, border, eyebrow, quote, recent):
 SEASONS = [
     {'key': 'autumn', 'start': SEASON_DATES['autumn'][0], 'end': SEASON_DATES['autumn'][1],
      'drink': {'img': 'assets/coffee-2.png', 'alt': 'Ink drawing of a pumpkin spice latte', 'label': 'pumpkin spice season'},
-     'corner': _corner('#6F3519', '#8A4524', '#D9B77A', '#F0D3A8', '#FBF1E4', '#F0D3A8')},  # rust
+     'corner': _corner('#6F3519', '#8A4524', '#D9B77A', '#F0D3A8', '#FBF1E4', '#F0D3A8'),  # rust
+     'corner_evening': _corner('#3F1F10', '#552A16', '#C99A5E', '#F0D3A8', '#FBF1E4', '#F0D3A8')},
     {'key': 'christmas', 'start': SEASON_DATES['christmas'][0], 'end': SEASON_DATES['christmas'][1],
      'drink': {'img': 'assets/coffee-winter-b.png', 'alt': 'Ink drawing of a candy cane cocoa', 'label': 'christmas cocoa season'},
-     'corner': _corner('#5A2121', '#6E2A2A', '#C8B27A', '#E3D1A0', '#F6EFE2', '#E3D1A0')},  # oxblood
+     'corner': _corner('#5A2121', '#6E2A2A', '#C8B27A', '#E3D1A0', '#F6EFE2', '#E3D1A0'),  # oxblood
+     'corner_evening': _corner('#3E1717', '#521E1E', '#C8B27A', '#E3D1A0', '#F6EFE2', '#E3D1A0')},
     {'key': 'winter', 'start': SEASON_DATES['winter'][0], 'end': SEASON_DATES['winter'][1],
      'drink': {'img': 'assets/coffee-3.png', 'alt': 'Ink drawing of a cinnamon latte', 'label': 'cinnamon latte season'},
-     'corner': _corner('#1E2A3B', '#26364C', '#C8B27A', '#E3D1A0', '#F3EDE1', '#E3D1A0')},  # midnight
+     'corner': _corner('#1E2A3B', '#26364C', '#C8B27A', '#E3D1A0', '#F3EDE1', '#E3D1A0'),  # midnight
+     'corner_evening': _corner('#182233', '#1F2D42', '#C8B27A', '#E3D1A0', '#F3EDE1', '#E3D1A0')},
     {'key': 'spring', 'start': SEASON_DATES['spring'][0], 'end': SEASON_DATES['spring'][1],
      'drink': {'img': 'assets/coffee-spring-b.png', 'alt': 'Ink drawing of a flower latte', 'label': 'blossom season'},
-     'corner': _corner('#D9A9AE', '#E8C4C6', '#8A6C31', '#5A3E40', '#211E19', '#7A2F3E')},  # rose
+     'corner': _corner('#D9A9AE', '#E8C4C6', '#8A6C31', '#5A3E40', '#211E19', '#7A2F3E'),  # rose
+     'corner_evening': _corner('#452831', '#56323C', '#D9A9AE', '#F2C9CC', '#FBF1EF', '#F2C9CC')},
     {'key': 'summer', 'start': SEASON_DATES['summer'][0], 'end': SEASON_DATES['summer'][1],
      'drink': {'img': 'assets/coffee-summer-b.png', 'alt': 'Ink drawing of an iced coffee with lemon', 'label': 'iced coffee season'},
-     'corner': _corner('#B8CDD0', '#D6E4E5', '#8A6C31', '#3F5458', '#211E19', '#2B5559')},  # sea glass
+     'corner': _corner('#B8CDD0', '#D6E4E5', '#8A6C31', '#3F5458', '#211E19', '#2B5559'),  # sea glass
+     'corner_evening': _corner('#1B3538', '#204043', '#9DB9B4', '#CFE3E0', '#F1F7F6', '#CFE3E0')},
 ]
 for _s in SEASONS:
     _s['quotes'] = _POOLS[_s['key']]
