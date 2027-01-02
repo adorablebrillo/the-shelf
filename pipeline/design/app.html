@@ -33,7 +33,7 @@
     /* a read volume in a series run fades back */
     --read-fade:.55;
     /* Surfaces */
-    --blood-bg:#6E2A2A; --blush:#F3EAE2; --card-bg:#FBF6EC; --card-soft:#F6F1E4; --cream-bg:#F3EDE1;
+    --blood-bg:#6E2A2A; --blush:#F3EAE2; --ink-deep-bg:#2B2118; --card-bg:#FBF6EC; --card-soft:#F6F1E4; --cream-bg:#F3EDE1;
     --field:#fffaf1; --forest-bg:#1E3A2F; --forest-lift:#2A5241; --gold-bg:#A8863F; --panel:#E5DCCA;
     --panel-deep:#D8CFBA; --paper-bg:#EDE6D8; --paper-ln:#EDE6D8; --receipt:#F8F3E6; --rule-bg:#C6BBA3;
     --stripe-1:#EFE7D6; --stripe-2:#E4DAC4; --stripe-read-1:#E2D6B8; --stripe-read-2:#D8C9A6;
@@ -99,7 +99,7 @@
     --cream-bg:var(--ev-card); --field:var(--ev-card); --panel:var(--ev-panel); --receipt:var(--ev-raise);
     --panel-deep:var(--ev-stripe-1); --stripe-1:var(--ev-stripe-1); --stripe-2:var(--ev-stripe-2);
     --stripe-read-1:#46382B; --stripe-read-2:#3D3024; --blush:#3E2526; --rule-bg:var(--ev-rule);
-    --forest-bg:var(--ev-forest); --forest-lift:#22453A; --blood-bg:#7C2F2F; --gold-bg:#C9A455;
+    --forest-bg:var(--ev-forest); --ink-deep-bg:var(--ev-forest); --forest-lift:#22453A; --blood-bg:#7C2F2F; --gold-bg:#C9A455;
     /* Rules and edges */
     --rule-ln:var(--ev-rule); --rule-soft:var(--ev-rule-soft); --rule-pale:var(--ev-rule-soft); --rule-faint:var(--ev-rule-soft);
     --rule-warm:var(--ev-rule); --forest-ln:#5F8D77; --forest-rule:#3A5A4C; --blood-ln:#B8675C;
@@ -116,6 +116,8 @@
   html[data-look="evening"][data-season="spring"]{--ev-paper:#1E1519; --ev-card:#2A1E24; --ev-panel:#34252D; --ev-raise:#3C2B34; --ev-rule:#5A4150; --ev-rule-soft:#473440; --ev-forest:#1A2F27; --ev-stripe-1:#3C2C34; --ev-stripe-2:#34262D}
   html[data-look="evening"][data-season="summer"]{--ev-paper:#101A1B; --ev-card:#182627; --ev-panel:#1F3031; --ev-raise:#263839; --ev-rule:#3B5557; --ev-rule-soft:#2F4547; --ev-forest:#123029; --ev-stripe-1:#2A3B3C; --ev-stripe-2:#233334}
   html[data-look="evening"] body{background:var(--paper-bg)}
+  /* the browser's grey hint text in an empty field is too faint on a dark field */
+  html[data-look="evening"] ::placeholder{color:var(--rule-deep);opacity:1}
   /* the reading corner takes its season's evening colours (the season table's
      corner_evening, set on the corner beside the day ones) */
   html[data-look="evening"] [data-m="corner"]{background:var(--ev-co,var(--panel)) !important;--ci:var(--ev-ci,transparent) !important;
@@ -135,10 +137,16 @@
 (function(){
   var KEY='shelf.look', root=document.documentElement;
   var dark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-  function choice(){var v=null;try{v=localStorage.getItem(KEY);}catch(e){}return (v==='evening'||v==='device')?v:'day';}
+  /* held: a choice this device would not save (private browsing, full
+     storage); it holds until the page reloads */
+  var held=null, shown=null;
+  function clean(v){return (v==='evening'||v==='device')?v:'day';}
+  function choice(){if(held)return held;var v=null;try{v=localStorage.getItem(KEY);}catch(e){}return clean(v);}
   function apply(){
     var c=choice(), look=(c==='evening'||(c==='device'&&!!dark&&dark.matches))?'evening':'day';
     root.setAttribute('data-look',look);
+    if(shown&&shown!==look)window.dispatchEvent(new CustomEvent('shelf:look',{detail:{choice:c,look:look}}));
+    shown=look;
     var meta=document.querySelector('meta[name="theme-color"]');
     /* the home-screen bar takes the masthead green of the look */
     if(meta)meta.setAttribute('content',getComputedStyle(root).getPropertyValue('--forest-bg').trim()||meta.getAttribute('content'));
@@ -154,8 +162,9 @@
   window.SHELF_LOOK={
     choice:choice,
     look:function(){return root.getAttribute('data-look');},
-    set:function(v){v=(v==='evening'||v==='device')?v:'day';try{localStorage.setItem(KEY,v);}catch(e){}
-      var look=apply();window.dispatchEvent(new CustomEvent('shelf:look',{detail:{choice:choice(),look:look}}));return look;},
+    /* answers whether the device kept the choice */
+    set:function(v){v=clean(v);var kept=false;try{localStorage.setItem(KEY,v);kept=localStorage.getItem(KEY)===v;}catch(e){}
+      held=kept?null:v;apply();return kept;},
     /* a canvas cannot read var(): this turns a named value into the colour the page uses now */
     color:function(v){var m=/^var\((--[\w-]+)\)$/.exec(v);if(!m)return v;
       return getComputedStyle(root).getPropertyValue(m[1]).trim();}
@@ -1407,6 +1416,7 @@
             <sc-for list="{{ lookChoices }}" as="l" hint-placeholder-count="3"><button type="button" onClick="{{ l.onClick }}" aria-pressed="{{ l.on }}" style="{{ l.style }}">{{ l.label }}</button></sc-for>
           </div>
           <p style="margin:10px 0 0;font-style:italic;font-size:14px;line-height:1.6;color:var(--ink-soft);max-width:56ch">Evening is a dark look for reading at night. Follow my device uses your device's dark mode. The choice stays on this device.</p>
+          <sc-if value="{{ lookLost }}"><p role="status" data-m="looklost" style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--blood);max-width:56ch">This device would not save the choice, so it lasts until you reload the page.</p></sc-if>
         </section>
         <section aria-label="Shelf setup" style="max-width:720px">
           <p style="margin:22px 0 0;font-size:16px;line-height:1.6;color:var(--ink-body)">Your OpenRouter key lives on your server in the appdata volume — it survives redeploys.</p>
@@ -1521,8 +1531,10 @@
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let snowing=false, raf=0, last=0, phase=0;
   function resize(){const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(8388608/(4*innerWidth*innerHeight))); /* sharp on dense screens, but the backing store stays within 8 MiB */ canvas.width=Math.round(innerWidth*d);canvas.height=Math.round(innerHeight*d);ctx.setTransform(d,0,0,d,0,0);}
+  let fill='', edge='';
+  function palette(){fill=window.SHELF_LOOK.color('var(--snow-1)');edge=window.SHELF_LOOK.color('var(--ink-soft-a35)');}
   function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);if(!snowing||motion.matches)return;
-    ctx.fillStyle=window.SHELF_LOOK.color('var(--snow-1)');ctx.strokeStyle=window.SHELF_LOOK.color('var(--ink-soft-a35)');
+    ctx.fillStyle=fill;ctx.strokeStyle=edge;
     ctx.beginPath();for(let i=0;i<24;i++){const u=(phase/16000+(i*83.71%991)/991)%1, x=((i*137.508%997)/997)*innerWidth+Math.sin(u*6.28+i)*10, r=1.3+(i%3)*.55;ctx.moveTo(x+r,u*innerHeight);ctx.arc(x,u*innerHeight,r,0,Math.PI*2);}ctx.fill();ctx.stroke();}
   function tick(){raf=setTimeout(step,100);} /* ten steps a second: the snow never needed sixty wake-ups a second */
   function step(){raf=0;const t=performance.now();if(!snowing||document.hidden||motion.matches){last=0;draw();return;}
@@ -1533,8 +1545,9 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else run();});
   motion.addEventListener('change',()=>{stop();draw();run();});
   window.addEventListener('resize',()=>{resize();draw();});
+  window.addEventListener('shelf:look',()=>{palette();draw();});
   new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
-  resize();sync();
+  palette();resize();sync();
 })();
 </script>
 
@@ -3949,13 +3962,13 @@ class Component extends DCLogic {
       c.width=window.innerWidth; c.height=window.innerHeight;
       document.body.appendChild(c);
       const x=c.getContext('2d');
-      const cols=['var(--confetti-1)','var(--confetti-2)','var(--confetti-3)','var(--confetti-4)','var(--confetti-5)'];
+      const cols=['var(--confetti-1)','var(--confetti-2)','var(--confetti-3)','var(--confetti-4)','var(--confetti-5)'].map(window.SHELF_LOOK.color);
       const ps=[];
       for(let i=0;i<70;i++){
         const a=Math.random()*Math.PI*2, v=2.2+Math.random()*5.2;
         ps.push({x:pt.x,y:pt.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3.4,
           w:3+Math.random()*4.5,h:5+Math.random()*7,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.28,
-          col:window.SHELF_LOOK.color(cols[i%cols.length])});
+          col:cols[i%cols.length]});
       }
       const t0=Date.now();
       const step=()=>{
@@ -4002,16 +4015,17 @@ class Component extends DCLogic {
       const rise=key==='summer', sizes=[.7,.8,1,1,1.2,1.4], ps=[];
       for(let i=0;i<26;i++)ps.push({x:W*(.02+Math.random()*.94),delay:Math.random()*3000,dur:4000+Math.random()*1000,
         s:sizes[i%6],r:(Math.random()*320-160)*Math.PI/180,i});
-      const C=window.SHELF_LOOK.color;
+      const C={};['moment-1','moment-2','moment-3','moment-4','moment-5','frost-a55','gold-deep-a45','bubble-a95']
+        .forEach(n=>{C[n]=window.SHELF_LOOK.color('var(--'+n+')');});
       const draw=(p)=>{const k=p.s;
-        if(key==='spring'){x.fillStyle=C('var(--moment-1)');x.strokeStyle=C('var(--moment-2)');x.lineWidth=.5;
+        if(key==='spring'){x.fillStyle=C['moment-1'];x.strokeStyle=C['moment-2'];x.lineWidth=.5;
           x.beginPath();x.ellipse(0,0,3.5*k,2.5*k,0,0,Math.PI*2);x.fill();x.stroke();}
-        else if(key==='autumn'){x.fillStyle=p.i%3===0?C('var(--moment-3)'):C('var(--moment-4)');const r=4.5*k;
+        else if(key==='autumn'){x.fillStyle=p.i%3===0?C['moment-3']:C['moment-4'];const r=4.5*k;
           x.beginPath();x.moveTo(-r,r);x.quadraticCurveTo(-r,-r,r,-r);x.quadraticCurveTo(r,r,-r,r);x.fill();}
-        else if(key==='winter'){x.fillStyle=C('var(--moment-5)');x.strokeStyle=C('var(--frost-a55)');x.lineWidth=1;
+        else if(key==='winter'){x.fillStyle=C['moment-5'];x.strokeStyle=C['frost-a55'];x.lineWidth=1;
           x.beginPath();x.arc(0,0,3*k,0,Math.PI*2);x.fill();x.stroke();}
-        else{x.strokeStyle=C('var(--gold-deep-a45)');x.lineWidth=2;x.beginPath();x.arc(0,0,3.5*k,0,Math.PI*2);x.stroke();
-          x.strokeStyle=C('var(--bubble-a95)');x.lineWidth=1;x.stroke();}};
+        else{x.strokeStyle=C['gold-deep-a45'];x.lineWidth=2;x.beginPath();x.arc(0,0,3.5*k,0,Math.PI*2);x.stroke();
+          x.strokeStyle=C['bubble-a95'];x.lineWidth=1;x.stroke();}};
       const t0=Date.now(), end=Math.max.apply(null,ps.map(p=>p.delay+p.dur));
       const step=()=>{
         const t=Date.now()-t0;
@@ -4975,11 +4989,11 @@ class Component extends DCLogic {
     const lookChoices=[['day','Daylight'],['evening','Evening'],['device','Follow my device']].map(([k,label])=>{
       const on=this.state.look===k;
       return {label,on,style:{...this.pill(on,FOREST_BG),minHeight:'44px',flex:'1 1 auto'},
-        onClick:()=>{if(window.SHELF_LOOK)window.SHELF_LOOK.set(k);this.setState({look:k});}};});
+        onClick:()=>{const kept=window.SHELF_LOOK?window.SHELF_LOOK.set(k):true;this.setState({look:k,lookLost:!kept});}};});
 
     return {
       /* nav + shell */
-      lookChoices,
+      lookChoices, lookLost:!!this.state.lookLost,
       isHome:this.state.view==='home', isShelf:this.state.view==='shelf', isSeries:this.state.view==='series',
       seriesScreenStyle:this.state.seriesExtra?{paddingBottom:this.state.seriesExtra+'px'}:{},
       isArchive:this.state.view==='archive', isSettings:this.state.view==='settings',
@@ -5027,7 +5041,7 @@ class Component extends DCLogic {
       rcptTotal:goalAsk?(seasonDone+(seasonDone===1?' book':' books')):(seasonDone+' of '+goalBooks),
       rcptNote:goalAsk?'':(goalReached?'goal reached':(goalBooks-seasonDone)+' to go'),
       goalAsk, goalDraft, goalMsg:this.state.goalMsg||'', goalBtn,
-      goalSetBtn:{...goalBtn,background:'var(--ink-deep)',color:'var(--cream)',borderColor:'var(--ink-deep)'},
+      goalSetBtn:{...goalBtn,background:'var(--ink-deep-bg)',color:'var(--cream)',borderColor:'var(--ink-deep-bg)'},
       goalLess:goalStep(-1), goalMore:goalStep(1), goalSave:()=>this.saveGoal(),
       goalLessOff:goalDraft<=1, goalMoreOff:goalDraft>=60, goalSaving:!!this.state.goalSaving,
 
