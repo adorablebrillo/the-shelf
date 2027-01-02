@@ -51,8 +51,11 @@ The page is also a home-screen app: its own gold **S** icon and the name
    (`http://[unraid-ip]:8787`).
 2. Tap **Share → Add to Home Screen**, then **Add**.
 3. Open it from the home screen — it launches full-screen, no browser
-   chrome. The page stays cream; Android tints the bar forest (`theme-color`),
-   iOS keeps its light status bar over the cream.
+   chrome. The page opens in Daylight, the cream look. Settings → Shelf →
+   The evening café switches it to Evening, a dark look for reading at
+   night, or to Follow my device, which uses the phone's dark mode; the
+   choice stays on that phone. Android tints the bar the masthead green of
+   the look (`theme-color`).
 
 iOS only gives a true full-screen app when it is installed from Safari — keep
 browsing day-to-day in Chrome if you like, the icon is independent of the

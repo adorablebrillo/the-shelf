@@ -6,6 +6,8 @@ belongs to exactly one season, so the page never shows no season or two.
 Intent (the four-season plan): every season carries a complete look — six
 corner colours, a drink whose art exists, 24 quotes — and every line of text
 on the reading corner reaches 4.5:1 contrast on the corner's inner colour.
+Intent (The Evening Café): every season also carries a dark evening corner,
+six colours like the day one, with the same 4.5:1 floor.
 Run: cd pipeline && python3 -m unittest test_seasons
 """
 import sys, os, unittest
@@ -75,10 +77,22 @@ class TestSeasonLooks(unittest.TestCase):
 
     def test_corner_text_reaches_4_5_to_1(self):
         for s in SEASONS:
-            c = s['corner']
-            for part in ('eyebrow', 'quote', 'recent'):
-                with self.subTest(season=s['key'], part=part):
-                    self.assertGreaterEqual(_contrast(c[part], c['inner']), 4.5)
+            for look in ('corner', 'corner_evening'):
+                c = s[look]
+                for part in ('eyebrow', 'quote', 'recent'):
+                    with self.subTest(season=s['key'], look=look, part=part):
+                        self.assertGreaterEqual(_contrast(c[part], c['inner']), 4.5)
+
+    def test_every_season_has_a_dark_evening_corner(self):
+        for s in SEASONS:
+            with self.subTest(season=s['key']):
+                e = s['corner_evening']
+                self.assertEqual(sorted(e), sorted(s['corner']))
+                for v in e.values():
+                    self.assertRegex(v, r'^#[0-9A-Fa-f]{6}$')
+                # dark: the band and the panel sit well below mid-grey
+                self.assertLess(_luminance(e['outer']), 0.05)
+                self.assertLess(_luminance(e['inner']), 0.05)
 
 
 if __name__ == '__main__':
