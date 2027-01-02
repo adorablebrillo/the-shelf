@@ -137,26 +137,26 @@
 (function(){
   var KEY='shelf.look', root=document.documentElement;
   var dark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-  /* held: a choice this device would not save (private browsing, full
-     storage); it holds until the page reloads */
-  var held=null, shown=null;
   function clean(v){return (v==='evening'||v==='device')?v:'day';}
-  function choice(){if(held)return held;var v=null;try{v=localStorage.getItem(KEY);}catch(e){}return clean(v);}
+  /* the open page keeps the choice it loaded with until a pick here: a pick
+     in another tab, or a device that would not save, never moves it */
+  var current=(function(){var v=null;try{v=localStorage.getItem(KEY);}catch(e){}return clean(v);})(), shown=null;
+  function choice(){return current;}
+  /* the home-screen bar takes the masthead green of the look and season */
+  function bar(){var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.setAttribute('content',getComputedStyle(root).getPropertyValue('--forest-bg').trim()||meta.getAttribute('content'));}
   function apply(){
-    var c=choice(), look=(c==='evening'||(c==='device'&&!!dark&&dark.matches))?'evening':'day';
+    var c=current, look=(c==='evening'||(c==='device'&&!!dark&&dark.matches))?'evening':'day';
     root.setAttribute('data-look',look);
     if(shown&&shown!==look)window.dispatchEvent(new CustomEvent('shelf:look',{detail:{choice:c,look:look}}));
-    shown=look;
-    var meta=document.querySelector('meta[name="theme-color"]');
-    /* the home-screen bar takes the masthead green of the look */
-    if(meta)meta.setAttribute('content',getComputedStyle(root).getPropertyValue('--forest-bg').trim()||meta.getAttribute('content'));
+    shown=look;bar();
     return look;
   }
   apply();
   if(dark){if(dark.addEventListener)dark.addEventListener('change',apply);else if(dark.addListener)dark.addListener(apply);}
   /* the season's evening tint: the page frame carries the season, <html> mirrors it */
   function mirror(){var f=document.querySelector('[data-m="frame"][data-season]'),k=f?f.getAttribute('data-season'):'';
-    if(k&&root.getAttribute('data-season')!==k)root.setAttribute('data-season',k);}
+    if(k&&root.getAttribute('data-season')!==k){root.setAttribute('data-season',k);bar();}}
   document.addEventListener('DOMContentLoaded',function(){mirror();
     new MutationObserver(mirror).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-season']});});
   window.SHELF_LOOK={
@@ -164,7 +164,7 @@
     look:function(){return root.getAttribute('data-look');},
     /* answers whether the device kept the choice */
     set:function(v){v=clean(v);var kept=false;try{localStorage.setItem(KEY,v);kept=localStorage.getItem(KEY)===v;}catch(e){}
-      held=kept?null:v;apply();return kept;},
+      current=v;apply();return kept;},
     /* a canvas cannot read var(): this turns a named value into the colour the page uses now */
     color:function(v){var m=/^var\((--[\w-]+)\)$/.exec(v);if(!m)return v;
       return getComputedStyle(root).getPropertyValue(m[1]).trim();}

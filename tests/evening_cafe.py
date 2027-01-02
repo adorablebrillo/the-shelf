@@ -10,14 +10,19 @@ dark palette on which every line of text reaches 4.5:1 contrast.
 
 It opens the page as a touch screen at an iPhone size (390 x 844), answers
 /api/state itself (one book on My Shelf and reading now, one read, one loved,
-two reading days) and fails on any POST that carries the look, so nothing is
-saved to the server. In Chromium it also records every frame the browser
-paints during a reload, so a flash of the other look shows up.
+two reading days) and the first visit's calls in memory with made-up books,
+so nothing is saved to the server. In Chromium it keeps the frames the
+screencast sends during a reload (samples of the painted frames, from the
+new page's first paint on), so a flash of the other look shows up; the look
+when the body first appears is checked separately, before any paint. Every
+request the page sends, to any address, is recorded: none may carry the
+look, and a pick or a device scheme change sends nothing. The open page
+keeps its own choice when another tab saves one.
 
 The saved-choice rule is a bounded check: for every stored value (none,
 daylight, evening, follow my device and one the page does not know) under
 both device colour schemes, the reload paints the expected look from its
-first frame and lights the matching button; and each choice picked with the
+first sampled frame and lights the matching button; and each choice picked with the
 switch reads back after a reload. A device that will not save the choice
 still gets the look and is told it lasts until a reload.
 
@@ -25,10 +30,11 @@ The contrast sweep walks Home with and without a season goal (the goal
 question sits below the issue line on a phone and beside the season on an
 iPad), My Shelf with the add-a-book form open, Series with a full run open,
 Finished Brews, a book card, the four Settings tabs and the whole first
-visit: doorway, counter, the five steps of the order, the tasting flight,
-its results and the first issue. Hint text in empty fields counts. The
-clock is set inside each season; the first visit's calls are answered in
-memory with made-up books.
+visit: doorway, counter with its Goodreads and by-hand panels, the five
+steps of the order, the tasting flight, its results and the first issue.
+Hint text in empty fields counts, and the browser bar must match the
+masthead green of the season. The clock is set inside each season.
+journey() is that walk; the evidence captures import it too.
 
 Run: python3 tests/evening_cafe.py http://127.0.0.1:8811 [evidence-dir]
 Serve a made-up shelf (see verify-the-shelf). Requires Python Playwright and
@@ -42,8 +48,12 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-url = sys.argv[1].rstrip('/')
-evidence = sys.argv[2] if len(sys.argv) > 2 else None
+url = None
+evidence = None
+# the served season goal is left unset while this is True (Home asks for one)
+GOAL = {'unset': False}
+# every request the page sends: (method, url, body)
+SENT = []
 ENGINE = os.environ.get('SHELF_BROWSER', 'chromium')
 FLOOR = 44
 T = 1763640000000
@@ -133,27 +143,53 @@ def state(page):
                        'reading': {books[0]: {'s': True, 't': T}}})
 
 
-def open_page(browser, scheme='light', date=None):
-    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
+def open_page(browser, scheme='light', date=None, size=(390, 844), look_choice=None):
+    """A touch screen on the served shelf. Nothing the page writes reaches the
+    server: /api/state and the first visit's calls are answered in memory."""
+    ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, is_mobile=True,
                               reduced_motion='reduce', color_scheme=scheme)
     ctx.add_init_script(FIRST_PAINT)
+    if look_choice:
+        ctx.add_init_script(f"try{{localStorage.setItem('shelf.look',{json.dumps(look_choice)})}}catch(e){{}}")
     page = ctx.new_page()
     if date:
         page.clock.set_fixed_time(date + 'T12:00:00')
     page.goto(url, wait_until='networkidle')
     st = state(page)
+    GOAL['unset'] = False
 
-    def answer(route):
-        body = route.request.post_data or ''
-        assert 'look' not in body and 'evening' not in body, f'the look went to the server: {body[:200]}'
-        route.fulfill(body=st, content_type='application/json')
-    page.route('**/api/state', answer)
+    def interests(route):
+        if route.request.method == 'POST':
+            return route.fulfill(json={'ok': True, 'need_survey': False, 'catalog': [], 'split': []})
+        j = route.fetch().json()
+        if GOAL['unset']:
+            j['season_goal'], j['need_survey'] = None, False
+        route.fulfill(json=j)
+    page.route('**/api/state', lambda r: r.fulfill(body=st, content_type='application/json'))
+    page.route('**/api/interests', interests)
+    page.route('**/api/flight', lambda r: r.fulfill(json=FLIGHT))
+    page.route('**/api/flight/pour', lambda r: r.fulfill(json={'ok': True, 'suggest': [
+        {'id': 'romantasy', 'label': 'Romantasy', 'dial': 'into it', 'to': 'obsessed', 'way': 'up', 'score': 4}]}))
+    page.route('**/api/books', lambda r: r.fulfill(json={'ok': True, 'book': True}) if r.request.method != 'GET' else r.fallback())
+    page.route('**/api/status', lambda r: r.fulfill(json={'key_set': False, 'model': None}))
+    page.route('**/api/settings', lambda r: r.fulfill(json={'ok': True}) if r.request.method == 'POST' else r.fallback())
+    page.on('request', lambda r: SENT.append((r.method, r.url, r.post_data or '')))
     page.reload(wait_until='networkidle')
     return ctx, page
 
 
+def carries_look(sent):
+    """The requests, to any address, that carry the look or the choice."""
+    words = ('look', 'evening', 'daylight', '"device"', 'follow my device')
+    return [(m, u, b[:120]) for m, u, b in sent
+            if 'look' in u.lower() or any(w in b.lower() for w in words)]
+
+
 def reload_frames(page):
-    """Reload and return the brightness of every frame painted on the way (Chromium only)."""
+    """Reload and return the brightness of the frames Chromium's screencast
+    sends from the new page's first paint on. They are samples of what was
+    painted, not a record of every frame; the look when the body first
+    appears (FIRST_PAINT) is the separate pre-paint signal."""
     if ENGINE != 'chromium':
         page.reload(wait_until='networkidle')
         return None
@@ -179,12 +215,12 @@ def reload_frames(page):
 
 
 def expect_frames(frames, want, where):
-    """Every painted frame is dark in Evening and light in Daylight: no flash of the other look."""
+    """Every sampled frame is dark in Evening and light in Daylight: no flash of the other look."""
     if frames is None:
         return ''
     bad = [b for b in frames if (b > .3 if want == 'evening' else b < .5)]
     assert not bad, f'{where}: a frame of the other look was painted ({frames})'
-    return f', {len(frames)} painted frames all {"dark" if want == "evening" else "light"}'
+    return f', {len(frames)} sampled frames all {"dark" if want == "evening" else "light"}'
 
 
 def look(page):
@@ -201,7 +237,8 @@ def dark(rgb):
 
 
 def section(page, name):
-    page.locator('[data-m="bottomnav"] button').filter(has_text=name).first.tap()
+    bar = '[data-m="sidenav"]' if page.viewport_size['width'] > 1032 else '[data-m="bottomnav"]'
+    page.locator(f'{bar} button').filter(has_text=name).first.tap()
     page.wait_for_timeout(300)
 
 
@@ -229,207 +266,240 @@ def shot(page, name):
         page.screenshot(path=os.path.join(evidence, name + '.png'))
 
 
-with sync_playwright() as p:
-    options = {'headless': True}
-    if ENGINE == 'chromium' and os.environ.get('CHROME_PATH'):
-        options['executable_path'] = os.environ['CHROME_PATH']
-    browser = getattr(p, ENGINE).launch(**options)
-    try:
-        # 1. A new device starts on Daylight, and the switch sits in Settings.
-        ctx, page = open_page(browser)
-        assert look(page) == 'day' and saved(page) is None, (look(page), saved(page))
-        section(page, 'Settings')
-        got = switch(page)
-        assert [b[0] for b in got] == ['daylight', 'evening', 'follow my device'], got
-        assert pressed(page) == ['daylight'], got
-        for name, _, box in got:
-            assert box['width'] >= FLOOR - .5 and box['height'] >= FLOOR - .5, f'{name} is under {FLOOR} px: {box}'
-        heading = page.locator('#look-h').inner_text().lower()
-        assert 'evening café' in heading, heading
-        print('PASS a new device starts on Daylight; the switch has Daylight, Evening and Follow my device, each at least 44 px')
-        day_bg = body_bg(page)
-        shot(page, 'switch-daylight')
+def journey(page, at):
+    """Walk every view and call at(name) in each: the one journey the test's
+    contrast sweep and the evidence captures share."""
+    at('home')
+    # no season goal yet: the goal question sits below the issue line on a
+    # phone and beside the season on an iPad
+    GOAL['unset'] = True
+    page.reload(wait_until='networkidle')
+    page.locator('[data-m="goalset"]:visible').first.wait_for()
+    at('home-no-goal')
+    GOAL['unset'] = False
+    page.reload(wait_until='networkidle')
+    section(page, 'My Shelf')
+    page.get_by_role('button', name='add a book').first.tap()
+    at('my-shelf')
+    section(page, 'Series')
+    page.get_by_role('button', name='the full run').first.tap()
+    at('series')
+    section(page, 'Finished Brews')
+    at('finished-brews')
+    page.locator('.arc-cover[data-arc-book]').first.tap()
+    page.wait_for_selector('.arc-sheet')
+    at('book-card')
+    page.locator('.arc-close').tap()
+    section(page, 'Settings')
+    for tab in ['Shelf', 'The book brew', 'Authors', 'Import']:
+        page.locator('[data-m="setTabs"] [role=tab]').filter(has_text=tab).tap()
+        at('settings-' + tab.lower().replace(' ', '-'))
+    page.evaluate('() => window.SHELF_VISIT.again()')
+    page.wait_for_selector('#shelf-visit')
+    at('visit-doorway')
+    page.get_by_role('button', name='Step inside').tap()
+    page.get_by_text('What are you bringing in today?').wait_for()
+    at('visit-counter')
+    page.locator('#shelf-visit button').filter(has_text='Bring my Goodreads shelf').first.tap()
+    page.get_by_text('Get your export file from Goodreads:').wait_for()
+    at('visit-counter-import')
+    page.locator('#shelf-visit button').filter(has_text='Add books by hand').first.tap()
+    page.get_by_role('button', name='Next: your order').wait_for()
+    at('visit-counter-by-hand')
+    page.locator('#shelf-visit button').filter(has_text='Start with nothing').first.tap()
+    page.wait_for_selector('#shelf-survey.visit')
+    at('visit-order-1')
+    for n in range(2, 6):
+        page.locator('#shelf-survey').get_by_role('button', name='next').tap()
+        at(f'visit-order-{n}')
+    page.locator('#shelf-survey').get_by_role('button', name='save my order').tap()
+    page.wait_for_selector('#shelf-visit .bk')
+    at('visit-tasting-flight')
+    page.get_by_role('button', name='loved Ember and Oak').tap()
+    page.wait_for_timeout(300)
+    page.get_by_role('button', name='Pour my results').tap()
+    page.get_by_role('button', name='Turn Romantasy up to obsessed').wait_for()
+    at('visit-tasting-results')
+    page.get_by_role('button', name='Next: your first issue').tap()
+    page.locator('#fv-key').wait_for()
+    at('visit-first-issue')
 
-        # 2. Evening repaints at once and is kept on the device only.
-        tap_choice(page, 'Evening')
-        assert look(page) == 'evening' and saved(page) == 'evening', (look(page), saved(page))
-        assert pressed(page) == ['evening'], switch(page)
-        assert dark(body_bg(page)) and not dark(day_bg), (day_bg, body_bg(page))
-        theme = page.evaluate("() => document.querySelector('meta[name=theme-color]').content")
-        print(f'PASS Evening repaints at once ({day_bg} to {body_bg(page)}), is kept as shelf.look, theme colour {theme}')
-        shot(page, 'switch-evening')
 
-        # 3. A reload draws Evening from the first paint.
-        note = expect_frames(reload_frames(page), 'evening', 'Evening reload')
-        first = page.evaluate('() => window.__firstLook')
-        assert first and first['look'] == 'evening' and dark(first['bg']), f'the first paint was not Evening: {first}'
-        print(f'PASS after a reload the body first appears in Evening ({first["bg"]}){note}')
-
-        # 4. Follow my device follows the dark-mode setting, live and on reload.
-        section(page, 'Settings')
-        tap_choice(page, 'Follow my device')
-        assert saved(page) == 'device' and pressed(page) == ['follow my device'], (saved(page), switch(page))
-        assert look(page) == 'day', look(page)
-        page.emulate_media(color_scheme='dark')
-        page.wait_for_timeout(200)
-        assert look(page) == 'evening', 'Follow my device did not follow the device to dark'
-        note = expect_frames(reload_frames(page), 'evening', 'Follow my device, dark')
-        first = page.evaluate('() => window.__firstLook')
-        assert first['look'] == 'evening' and dark(first['bg']), first
-        page.emulate_media(color_scheme='light')
-        page.wait_for_timeout(200)
-        assert look(page) == 'day', 'Follow my device did not follow the device back to light'
-        note2 = expect_frames(reload_frames(page), 'day', 'Follow my device, light')
-        first = page.evaluate('() => window.__firstLook')
-        assert first['look'] == 'day' and (first['bg'] == 'rgba(0, 0, 0, 0)' or not dark(first['bg'])), first
-        print(f'PASS Follow my device follows dark mode at once and from the first paint (dark{note}; light{note2})')
-
-        # 5. Daylight goes back to the look of today.
-        section(page, 'Settings')
-        tap_choice(page, 'Daylight')
-        assert look(page) == 'day' and saved(page) == 'day' and body_bg(page) == day_bg, (look(page), saved(page), body_bg(page))
-        note = expect_frames(reload_frames(page), 'day', 'Daylight reload')
-        first = page.evaluate('() => window.__firstLook')
-        # Daylight's first paint is as it always was: the page's own style
-        # arrives with the page, so the body is clear or parchment, never dark
-        assert first['look'] == 'day' and (first['bg'] in ('rgba(0, 0, 0, 0)', day_bg)), first
-        print(f'PASS Daylight is kept and the first paint is not dark ({first["bg"]}){note}')
-        ctx.close()
-
-        # 6. The saved-choice rule, every case: each stored value under each
-        # device scheme reloads into the expected look and lit button, and each
-        # choice picked with the switch reads back after a reload.
-        CHOICES = {None: 'daylight', 'day': 'daylight', 'evening': 'evening', 'device': 'follow my device',
-                   'sepia': 'daylight'}
-        cases = 0
-        for scheme in ('light', 'dark'):
-            ctx, page = open_page(browser, scheme=scheme)
+def main():
+    global url, evidence
+    url = sys.argv[1].rstrip('/')
+    evidence = sys.argv[2] if len(sys.argv) > 2 else None
+    with sync_playwright() as p:
+        options = {'headless': True}
+        if ENGINE == 'chromium' and os.environ.get('CHROME_PATH'):
+            options['executable_path'] = os.environ['CHROME_PATH']
+        browser = getattr(p, ENGINE).launch(**options)
+        try:
+            # 1. A new device starts on Daylight, and the switch sits in Settings.
+            ctx, page = open_page(browser)
+            assert look(page) == 'day' and saved(page) is None, (look(page), saved(page))
             section(page, 'Settings')
-            for stored, button in CHOICES.items():
-                page.evaluate('(v) => v === null ? localStorage.removeItem("shelf.look") : localStorage.setItem("shelf.look", v)', stored)
-                want = 'evening' if stored == 'evening' or (stored == 'device' and scheme == 'dark') else 'day'
-                where = f'stored {stored!r}, device {scheme}'
-                expect_frames(reload_frames(page), want, where)
-                first = page.evaluate('() => window.__firstLook')
-                assert first['look'] == want and look(page) == want, f'{where}: {first}, now {look(page)}, want {want}'
-                section(page, 'Settings')
-                assert pressed(page) == [button], f'{where}: lit {pressed(page)}, want {button}'
-                cases += 1
-            for label, value in (('Evening', 'evening'), ('Follow my device', 'device'), ('Daylight', 'day')):
-                tap_choice(page, label)
-                want = 'evening' if value == 'evening' or (value == 'device' and scheme == 'dark') else 'day'
-                where = f'picked {label}, device {scheme}'
-                expect_frames(reload_frames(page), want, where)
-                assert saved(page) == value and look(page) == want, f'{where}: saved {saved(page)}, look {look(page)}'
-                section(page, 'Settings')
-                assert pressed(page) == [label.lower()], f'{where}: lit {pressed(page)}'
-                cases += 1
-            ctx.close()
-        print(f'PASS the saved choice reads back in all {cases} cases (5 stored values and 3 picks, under light and dark)')
+            got = switch(page)
+            assert [b[0] for b in got] == ['daylight', 'evening', 'follow my device'], got
+            assert pressed(page) == ['daylight'], got
+            for name, _, box in got:
+                assert box['width'] >= FLOOR - .5 and box['height'] >= FLOOR - .5, f'{name} is under {FLOOR} px: {box}'
+            heading = page.locator('#look-h').inner_text().lower()
+            assert 'evening café' in heading, heading
+            print('PASS a new device starts on Daylight; the switch has Daylight, Evening and Follow my device, each at least 44 px')
+            day_bg = body_bg(page)
+            shot(page, 'switch-daylight')
 
-        # 7. A device that will not save: the look still changes, the lit
-        # button matches it, and the note says it lasts until a reload.
-        ctx, page = open_page(browser)
-        page.evaluate("""() => { const set = Storage.prototype.setItem;
-          Storage.prototype.setItem = function (k, v) { if (k === 'shelf.look') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; }""")
-        section(page, 'Settings')
-        assert page.locator('[data-m="looklost"]').count() == 0
-        tap_choice(page, 'Evening')
-        assert look(page) == 'evening' and pressed(page) == ['evening'] and saved(page) is None, (look(page), pressed(page), saved(page))
-        lost = page.locator('[data-m="looklost"]')
-        assert lost.count() == 1 and 'until you reload' in lost.inner_text(), 'no note that the choice was not saved'
-        tap_choice(page, 'Daylight')
-        assert look(page) == 'day' and pressed(page) == ['daylight'], (look(page), pressed(page))
-        print('PASS a device that will not save still changes the look, lights the same button and says it lasts until a reload')
-        ctx.close()
+            # 2. Evening repaints at once and is kept on the device only.
+            tap_choice(page, 'Evening')
+            assert look(page) == 'evening' and saved(page) == 'evening', (look(page), saved(page))
+            assert pressed(page) == ['evening'], switch(page)
+            assert dark(body_bg(page)) and not dark(day_bg), (day_bg, body_bg(page))
+            theme = page.evaluate("() => document.querySelector('meta[name=theme-color]').content")
+            print(f'PASS Evening repaints at once ({day_bg} to {body_bg(page)}), is kept as shelf.look, theme colour {theme}')
+            shot(page, 'switch-evening')
 
-        # 8. Each season's evening palette: its own page colour, and 4.5:1 for every line of text.
-        tints = {}
-        for key, date in SEASONS:
-            ctx, page = open_page(browser, date=date)
-            goal = {'unset': False}
+            # 3. A reload draws Evening from the first paint.
+            note = expect_frames(reload_frames(page), 'evening', 'Evening reload')
+            first = page.evaluate('() => window.__firstLook')
+            assert first and first['look'] == 'evening' and dark(first['bg']), f'the first paint was not Evening: {first}'
+            print(f'PASS after a reload the body first appears in Evening ({first["bg"]}){note}')
 
-            def interests(route):
-                if route.request.method == 'POST':
-                    return route.fulfill(json={'ok': True, 'need_survey': False, 'catalog': [], 'split': []})
-                j = route.fetch().json()
-                if goal['unset']:
-                    j['season_goal'], j['need_survey'] = None, False
-                route.fulfill(json=j)
-            page.route('**/api/interests', interests)
-            page.route('**/api/flight', lambda r: r.fulfill(json=FLIGHT))
-            page.route('**/api/flight/pour', lambda r: r.fulfill(json={'ok': True, 'suggest': [
-                {'id': 'romantasy', 'label': 'Romantasy', 'dial': 'into it', 'to': 'obsessed', 'way': 'up', 'score': 4}]}))
-            page.route('**/api/books', lambda r: r.fulfill(json={'ok': True, 'book': True}) if r.request.method != 'GET' else r.fallback())
-            page.route('**/api/status', lambda r: r.fulfill(json={'key_set': False, 'model': None}))
-            page.evaluate("() => localStorage.setItem('shelf.look','evening')")
-            page.reload(wait_until='networkidle')
-            assert page.evaluate("() => document.documentElement.getAttribute('data-season')") == key
-            tints[key] = body_bg(page)
-            assert dark(tints[key]), (key, tints[key])
-            views = []
-
-            def sweep(name):
-                page.wait_for_timeout(300)
-                got = page.evaluate(CONTRAST)
-                assert got['seen'] > 0, f'{key} {name}: no text found'
-                assert not got['low'], f'{key} {name}: text under 4.5:1: {got["low"][:6]}'
-                views.append(f'{name} ({got["seen"]})')
-                shot(page, f'{key}-{name}')
-            sweep('home')
-            # no season goal yet: the goal question sits below the issue line
-            # on a phone and beside the season on an iPad
-            goal['unset'] = True
-            page.reload(wait_until='networkidle')
-            page.locator('[data-m="goalset"]:visible').first.wait_for()
-            sweep('home-no-goal')
-            page.set_viewport_size({'width': 1180, 'height': 820})
-            sweep('home-no-goal-1180')
-            page.set_viewport_size({'width': 390, 'height': 844})
-            goal['unset'] = False
-            page.reload(wait_until='networkidle')
-            section(page, 'My Shelf')
-            page.get_by_role('button', name='add a book').first.tap()
-            sweep('my-shelf')
-            section(page, 'Series')
-            page.get_by_role('button', name='the full run').first.tap()
-            sweep('series')
-            section(page, 'Finished Brews')
-            sweep('finished-brews')
-            page.locator('.arc-cover[data-arc-book]').first.tap()
-            page.wait_for_selector('.arc-sheet')
-            sweep('book-card')
-            page.locator('.arc-close').tap()
+            # 4. Follow my device follows the dark-mode setting, live and on reload.
             section(page, 'Settings')
-            for tab in ['Shelf', 'The book brew', 'Authors', 'Import']:
-                page.locator('[data-m="setTabs"] [role=tab]').filter(has_text=tab).tap()
-                sweep('settings-' + tab.lower().replace(' ', '-'))
-            page.evaluate('() => window.SHELF_VISIT.again()')
-            page.wait_for_selector('#shelf-visit')
-            sweep('visit-doorway')
-            page.get_by_role('button', name='Step inside').tap()
-            sweep('visit-counter')
-            page.locator('#shelf-visit button').filter(has_text='Start with nothing').first.tap()
-            page.wait_for_selector('#shelf-survey.visit')
-            sweep('visit-order-1')
-            for n in range(2, 6):
-                page.locator('#shelf-survey').get_by_role('button', name='next').tap()
-                sweep(f'visit-order-{n}')
-            page.locator('#shelf-survey').get_by_role('button', name='save my order').tap()
-            page.wait_for_selector('#shelf-visit .bk')
-            sweep('visit-tasting-flight')
-            page.get_by_role('button', name='loved Ember and Oak').tap()
-            page.wait_for_timeout(300)
-            page.get_by_role('button', name='Pour my results').tap()
-            page.get_by_role('button', name='Turn Romantasy up to obsessed').wait_for()
-            sweep('visit-tasting-results')
-            page.get_by_role('button', name='Next: your first issue').tap()
-            page.locator('#fv-key').wait_for()
-            sweep('visit-first-issue')
-            print(f'PASS {key} evening on {tints[key]}: every text at 4.5:1 or more in ' + ', '.join(views), flush=True)
+            tap_choice(page, 'Follow my device')
+            assert saved(page) == 'device' and pressed(page) == ['follow my device'], (saved(page), switch(page))
+            assert look(page) == 'day', look(page)
+            page.emulate_media(color_scheme='dark')
+            page.wait_for_timeout(200)
+            assert look(page) == 'evening', 'Follow my device did not follow the device to dark'
+            note = expect_frames(reload_frames(page), 'evening', 'Follow my device, dark')
+            first = page.evaluate('() => window.__firstLook')
+            assert first['look'] == 'evening' and dark(first['bg']), first
+            page.emulate_media(color_scheme='light')
+            page.wait_for_timeout(200)
+            assert look(page) == 'day', 'Follow my device did not follow the device back to light'
+            note2 = expect_frames(reload_frames(page), 'day', 'Follow my device, light')
+            first = page.evaluate('() => window.__firstLook')
+            assert first['look'] == 'day' and (first['bg'] == 'rgba(0, 0, 0, 0)' or not dark(first['bg'])), first
+            print(f'PASS Follow my device follows dark mode at once and from the first paint (dark{note}; light{note2})')
+
+            # 5. Daylight goes back to the look of today.
+            section(page, 'Settings')
+            tap_choice(page, 'Daylight')
+            assert look(page) == 'day' and saved(page) == 'day' and body_bg(page) == day_bg, (look(page), saved(page), body_bg(page))
+            note = expect_frames(reload_frames(page), 'day', 'Daylight reload')
+            first = page.evaluate('() => window.__firstLook')
+            # Daylight's first paint is as it always was: the page's own style
+            # arrives with the page, so the body is clear or parchment, never dark
+            assert first['look'] == 'day' and (first['bg'] in ('rgba(0, 0, 0, 0)', day_bg)), first
+            print(f'PASS Daylight is kept and the first paint is not dark ({first["bg"]}){note}')
             ctx.close()
-        assert len(set(tints.values())) == len(SEASONS), f'two seasons share an evening page colour: {tints}'
-        print('PASS each of the five seasons has its own evening page colour')
-        print('OK')
-    finally:
-        browser.close()
+
+            # 6. The saved-choice rule, every case: each stored value under each
+            # device scheme reloads into the expected look and lit button, and each
+            # choice picked with the switch reads back after a reload.
+            CHOICES = {None: 'daylight', 'day': 'daylight', 'evening': 'evening', 'device': 'follow my device',
+                       'sepia': 'daylight'}
+            cases = 0
+            for scheme in ('light', 'dark'):
+                ctx, page = open_page(browser, scheme=scheme)
+                section(page, 'Settings')
+                for stored, button in CHOICES.items():
+                    page.evaluate('(v) => v === null ? localStorage.removeItem("shelf.look") : localStorage.setItem("shelf.look", v)', stored)
+                    want = 'evening' if stored == 'evening' or (stored == 'device' and scheme == 'dark') else 'day'
+                    where = f'stored {stored!r}, device {scheme}'
+                    expect_frames(reload_frames(page), want, where)
+                    first = page.evaluate('() => window.__firstLook')
+                    assert first['look'] == want and look(page) == want, f'{where}: {first}, now {look(page)}, want {want}'
+                    section(page, 'Settings')
+                    assert pressed(page) == [button], f'{where}: lit {pressed(page)}, want {button}'
+                    cases += 1
+                for label, value in (('Evening', 'evening'), ('Follow my device', 'device'), ('Daylight', 'day')):
+                    before = len(SENT)
+                    tap_choice(page, label)
+                    page.wait_for_timeout(300)
+                    assert SENT[before:] == [], f'picking {label} sent requests: {SENT[before:]}'
+                    want = 'evening' if value == 'evening' or (value == 'device' and scheme == 'dark') else 'day'
+                    where = f'picked {label}, device {scheme}'
+                    expect_frames(reload_frames(page), want, where)
+                    assert saved(page) == value and look(page) == want, f'{where}: saved {saved(page)}, look {look(page)}'
+                    section(page, 'Settings')
+                    assert pressed(page) == [label.lower()], f'{where}: lit {pressed(page)}'
+                    cases += 1
+                ctx.close()
+            print(f'PASS the saved choice reads back in all {cases} cases (5 stored values and 3 picks, under light and dark)')
+
+            # 6b. The open page keeps its own choice: another tab saving a look
+            # does not move it when the device scheme changes, and the lit
+            # button always matches the page. Changing the scheme sends nothing.
+            ctx, page = open_page(browser)
+            section(page, 'Settings')
+            tap_choice(page, 'Follow my device')
+            page.evaluate("() => localStorage.setItem('shelf.look', 'evening')")   # another tab picks Evening
+            before = len(SENT)
+            for scheme, want in (('dark', 'evening'), ('light', 'day'), ('dark', 'evening'), ('light', 'day')):
+                page.emulate_media(color_scheme=scheme)
+                page.wait_for_timeout(200)
+                assert look(page) == want and pressed(page) == ['follow my device'], \
+                    f'device {scheme}: look {look(page)}, lit {pressed(page)}'
+            assert SENT[before:] == [], f'a scheme change sent requests: {SENT[before:]}'
+            ctx.close()
+            leaks = carries_look(SENT)
+            assert not leaks, f'a request carried the look: {leaks[:4]}'
+            print(f'PASS the open page keeps its choice when another tab saves one; picks and scheme changes send nothing, '
+                  f'and none of the {len(SENT)} requests sent so far, to any address, carries the look')
+
+            # 7. A device that will not save: the look still changes, the lit
+            # button matches it, and the note says it lasts until a reload.
+            ctx, page = open_page(browser)
+            page.evaluate("""() => { const set = Storage.prototype.setItem;
+              Storage.prototype.setItem = function (k, v) { if (k === 'shelf.look') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; }""")
+            section(page, 'Settings')
+            assert page.locator('[data-m="looklost"]').count() == 0
+            tap_choice(page, 'Evening')
+            assert look(page) == 'evening' and pressed(page) == ['evening'] and saved(page) is None, (look(page), pressed(page), saved(page))
+            lost = page.locator('[data-m="looklost"]')
+            assert lost.count() == 1 and 'until you reload' in lost.inner_text(), 'no note that the choice was not saved'
+            tap_choice(page, 'Daylight')
+            assert look(page) == 'day' and pressed(page) == ['daylight'], (look(page), pressed(page))
+            print('PASS a device that will not save still changes the look, lights the same button and says it lasts until a reload')
+            ctx.close()
+
+            # 8. Each season's evening palette: its own page colour, and 4.5:1 for every line of text.
+            tints = {}
+            for key, date in SEASONS:
+                ctx, page = open_page(browser, date=date)
+                page.evaluate("() => localStorage.setItem('shelf.look','evening')")
+                page.reload(wait_until='networkidle')
+                assert page.evaluate("() => document.documentElement.getAttribute('data-season')") == key
+                tints[key] = body_bg(page)
+                assert dark(tints[key]), (key, tints[key])
+                bar = page.evaluate("() => [document.querySelector('meta[name=theme-color]').content,"
+                                    " getComputedStyle(document.documentElement).getPropertyValue('--forest-bg').trim()]")
+                assert bar[0].lower() == bar[1].lower(), f'{key}: the browser bar {bar[0]} is not the masthead green {bar[1]}'
+                views = []
+
+                def sweep(name):
+                    page.wait_for_timeout(300)
+                    got = page.evaluate(CONTRAST)
+                    assert got['seen'] > 0, f'{key} {name}: no text found'
+                    assert not got['low'], f'{key} {name}: text under 4.5:1: {got["low"][:6]}'
+                    views.append(f'{name} ({got["seen"]})')
+                    shot(page, f'{key}-{name}')
+                    if name == 'home-no-goal':   # the iPad's place for the goal question too
+                        page.set_viewport_size({'width': 1180, 'height': 820})
+                        sweep('home-no-goal-1180')
+                        page.set_viewport_size({'width': 390, 'height': 844})
+                journey(page, sweep)
+                print(f'PASS {key} evening on {tints[key]}: every text at 4.5:1 or more in ' + ', '.join(views), flush=True)
+                ctx.close()
+            assert len(set(tints.values())) == len(SEASONS), f'two seasons share an evening page colour: {tints}'
+            print('PASS each of the five seasons has its own evening page colour')
+            print('OK')
+        finally:
+            browser.close()
+
+
+if __name__ == '__main__':
+    main()
